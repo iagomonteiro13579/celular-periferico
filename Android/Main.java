@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.*;
 import android.content.pm.PackageManager;
+import android.net.wifi.WifiManager;
 import android.os.*;
 import android.view.*;
 import android.webkit.*;
@@ -29,7 +30,26 @@ public final class Main extends Activity {
     private volatile WebSocket socket;
     private OkHttpClient client;
     private String clientPin="";
-    private int current=-1;
+    private volatile int current=-1;
+    private WifiManager.WifiLock wifi;
+
+    // Only the foreground, authenticated controller requests low latency.
+    private void setConnected(boolean active){
+        connected=active && visible;
+        if(Build.VERSION.SDK_INT<29)return;
+        try{
+            if(connected && wifi==null){
+                WifiManager wm=getApplicationContext().getSystemService(WifiManager.class);
+                if(wm==null)return;
+                wifi=wm.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY,"Remote:input");
+                wifi.setReferenceCounted(false);
+            }
+            if(wifi!=null){
+                if(connected && !wifi.isHeld())wifi.acquire();
+                else if(!connected && wifi.isHeld())wifi.release();
+            }
+        }catch(RuntimeException ignored){} // Optional on devices with restricted Wi-Fi APIs.
+    }
 
     static boolean privateIP(String address){
         if(address==null||!address.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}"))return false;
@@ -81,7 +101,7 @@ public final class Main extends Activity {
         view.evaluateJavascript("window.remoteResume?.()",null);
     }
     @Override public void onPause(){
-        visible=false;discovery++;connected=false;
+        visible=false;discovery++;setConnected(false);
         if(socket!=null){socket.close(1000,"pause");socket=null;}
         view.evaluateJavascript("window.remotePause?.()",null);view.onPause();super.onPause();
     }
@@ -149,7 +169,7 @@ public final class Main extends Activity {
             }
         };
         SSLContext ssl=SSLContext.getInstance("TLS");ssl.init(null,new TrustManager[]{trust},null);
-        client=new OkHttpClient.Builder().proxy(Proxy.NO_PROXY).sslSocketFactory(ssl.getSocketFactory(),trust)
+        client=new OkHttpClient.Builder().proxy(Proxy.NO_PROXY).socketFactory(new FastSocketFactory()).sslSocketFactory(ssl.getSocketFactory(),trust)
           .followRedirects(false).followSslRedirects(false).connectTimeout(3,TimeUnit.SECONDS)
           .readTimeout(10,TimeUnit.SECONDS).build();
         clientPin=expected;return client;
@@ -160,7 +180,7 @@ public final class Main extends Activity {
     }
     private void open(int id){
         if(socket!=null)socket.cancel();
-        current=id;connected=false;socket=null;
+        socket=null;current=id;setConnected(false);
         final String ip=host,peerPin=pin;
         if(!visible || !privateIP(ip)||peerPin.length()!=64){emit(id,"close","",1006);return;}
         try{
@@ -173,7 +193,7 @@ public final class Main extends Activity {
                     runOnUiThread(()->{
                         if(current!=id||w!=socket)return;
                         if("ok".equals(msg)||"busy".equals(msg)){
-                            connected="ok".equals(msg);token="";host=ip;
+                            setConnected("ok".equals(msg));token="";host=ip;
                             prefs.edit().putString("pin",peerPin).putString("host",ip).apply();
                         }
                         emit(id,"message",msg,0);
@@ -183,7 +203,7 @@ public final class Main extends Activity {
                 @Override public void onClosed(WebSocket w,int code,String msg){end(w,code);}
                 @Override public void onFailure(WebSocket w,Throwable e,Response r){end(w,1006);}
                 private void end(WebSocket w,int code){
-                    runOnUiThread(()->{if(w==socket && current==id){socket=null;connected=false;emit(id,"close","",code);}});
+                    runOnUiThread(()->{if(w==socket && current==id){socket=null;setConnected(false);emit(id,"close","",code);}});
                 }
             });
         }catch(Exception e){emit(id,"close","",1006);}
@@ -197,16 +217,14 @@ public final class Main extends Activity {
         }
         @JavascriptInterface public void start(int id){runOnUiThread(()->open(id));}
         @JavascriptInterface public void write(int id,String data){
-            if(data.length()>4096)return;
-            runOnUiThread(()->{
-                if(visible && id==current && socket!=null){
-                    if(socket.queueSize()>8192 || !socket.send(data))socket.cancel();
-                }
-            });
+            // OkHttp enqueues sends asynchronously. Don't queue movement on the UI thread.
+            WebSocket target=socket;
+            if(data==null || data.length()>4096 || target==null || !visible || id!=current || target!=socket)return;
+            if(target.queueSize()>8192 || !target.send(data))target.cancel();
         }
         @JavascriptInterface public void close(int id){
             runOnUiThread(()->{
-                if(id==current && socket!=null){socket.cancel();connected=false;socket=null;}
+                if(id==current && socket!=null){socket.cancel();socket=null;setConnected(false);}
             });
         }
     }

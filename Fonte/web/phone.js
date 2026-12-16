@@ -3,11 +3,15 @@ const $ = id => document.getElementById(id);
 const demo = location.protocol === 'file:';
 const app=location.origin==='https://remote.invalid' && !!window.RemoteNative;
 let token = location.hash.slice(1), ws, ready = demo, retry, lastSeen, ended = false;
-let appPaused=false,socketIndex=0;
+let appPaused=false,socketIndex=0,pingAt=null;
 if(app)token=RemoteNative.initial();
 if (!demo && !app) history.replaceState(null,'','/');
 const pad = $('pad'), box = $('typing'), statusButton = $('status');
 function state(label, msg='') {
+  if(!ready){
+    pingAt=null;
+    $('latency').hidden=true;
+  }
   statusButton.textContent = label;
   statusButton.classList.toggle('ok',ready);
   $('error').hidden = !msg;
@@ -114,6 +118,11 @@ function connect() {
       }catch{fail(app?'Falha ao salvar a chave. Atualize o Android System WebView.':'Não foi possível salvar a chave. Use uma aba normal do Chrome, com dados de sites permitidos.')}
     }else if(data==='ok'){
       clearTimeout(timeout);token='';ready=true;delay=500;state('Conectado');
+    }else if(data==='pong' && pingAt!==null){
+      const ms=Math.round(performance.now()-pingAt);
+      pingAt=null;
+      $('latency').textContent='Ida e volta até o PC · '+ms+' ms';
+      $('latency').hidden=false;
     }else if(data==='denied')fail(app?'No PC, use Parear APK para ler um novo QR. Se necessário, clique em Esquecer APK primeiro.':'Este navegador não está pareado. Leia o QR do PC ou use “Esquecer navegador” no painel para trocar de navegador.');
     else if(data==='storage')fail('O PC não conseguiu salvar o pareamento. Confira a pasta de dados do usuário.');
     else if(data==='busy'){busy=true;delay=2500}
@@ -141,7 +150,7 @@ window.addEventListener('focus',refresh);
 setInterval(()=>{
   if(demo || !ready || ws.readyState!==1) return;
   if(Date.now()-lastSeen>10500) {refresh();return}
-  ws.send('ping');
+  if(pingAt===null){pingAt=performance.now();ws.send('ping')}
 },3000);
 
 function send(e) {
@@ -181,7 +190,7 @@ $('speed').oninput = ()=> $('factor').textContent = Number($('speed').value).toF
 
 let tx=0, ty=0, scroll=0, frame=0, holdTimer, drag=false, multi=false, moved=false, started, clickTime;
 const fingers = new Map();
-let pair=null;
+let pair=null,padRect,lastMove=-Infinity;
 function samplePair() {
   const [a,b]=fingers.values();
   return {y:(a.y+b.y)/2,span:Math.hypot(a.x-b.x,a.y-b.y)};
@@ -212,7 +221,10 @@ function flush() {
   const x=Math.trunc(tx), y=Math.trunc(ty);
   tx-=x; ty-=y;
   const limit = n=>Math.min(600,Math.max(-600,n));
-  if(x || y) send({t:'move',x:limit(x),y:limit(y)});
+  if(x || y){
+    lastMove=performance.now();
+    send({t:'move',x:limit(x),y:limit(y)});
+  }
   const steps = Math.trunc(scroll/32);
   if(steps) {scroll-=32*steps;send({t:'wheel',y:Math.max(-6,Math.min(6,steps))})}
 }
@@ -241,9 +253,8 @@ function clearPad() {
   $('left').classList.remove('pressed');pad.classList.remove('inUse');$('pointer').hidden=true;
 }
 function point(e) {
-  const r=pad.getBoundingClientRect();
-  $('pointer').hidden=false;
-  $('pointer').style.left=(e.clientX-r.left)+'px';$('pointer').style.top=(e.clientY-r.top)+'px';
+  const x=e.clientX-padRect.left,y=e.clientY-padRect.top;
+  $('pointer').style.transform='translate3d('+x+'px,'+y+'px,0) translate(-50%,-50%)';
 }
 pad.oncontextmenu=e=>e.preventDefault();
 pad.onpointerdown=e=>{
@@ -252,7 +263,8 @@ pad.onpointerdown=e=>{
   const x=e.clientX,y=e.clientY;
   fingers.set(e.pointerId,{x,y,x0:x,y0:y});
   if(fingers.size===1) {
-    started=performance.now(); point(e);pad.classList.add('inUse');
+    started=performance.now();padRect=pad.getBoundingClientRect();
+    $('pointer').hidden=false;point(e);pad.classList.add('inUse');
     holdTimer=setTimeout(beginDrag,450);
   } else {
     multi=true;clearTimeout(holdTimer);flush();$('pointer').hidden=true;
@@ -273,9 +285,19 @@ pad.onpointermove=e=>{
     if(!moved && !drag)return;
     const scale=Number($('speed').value);
     tx+=dx*scale;ty+=dy*scale;
+    // Bypass the extra animation frame on Android. Keep excess samples
+    // coalesced and flush the trailing delta on release.
+    if(app && performance.now()-lastMove>=8){flush();return}
   }
-  if(!frame)frame=requestAnimationFrame(flush);
+  if(!frame)frame=requestAnimationFrame(flushFrame);
 };
+function flushFrame(){
+  if(app && !multi && performance.now()-lastMove<8){
+    frame=requestAnimationFrame(flushFrame);
+    return;
+  }
+  flush();
+}
 pad.onpointerup=e=>{
   if(!fingers.has(e.pointerId))return;
   flush();

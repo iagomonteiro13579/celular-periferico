@@ -2,9 +2,13 @@
 
 Controle pessoal para Windows x64 pela rede local. Um programa em Go abre o painel de pareamento no computador e entrega a interface do celular pelo próprio Wi-Fi. Não há serviço externo para operar o PC.
 
-## Android • versão 2.1
+## Android • versão 2.1.1
 
-1. Abra o receptor atualizado no Windows e instale Remote-Teclado-e-Mouse-2.1.0.apk no Android 9 ou posterior. Use uma rede privada de confiança.
+Para atualizar o app 2.1.0, instale o APK por cima e toque em **Atualizar**. Mantenha os dados do aplicativo e o receptor 2.1 do PC. O pareamento continua salvo.
+
+O touchpad envia o primeiro movimento reconhecido sem esperar outro quadro e usa TCP_NODELAY. No Android 10 ou mais recente, o app solicita Wi-Fi de baixa latência enquanto está conectado em primeiro plano. Isso pode aumentar o consumo de bateria durante o uso. Depois de alguns segundos, toque em **Conectado** para ver o tempo de ida e volta das mensagens até o receptor. A medição é atualizada a cada três segundos e não inclui o tempo de exibição do cursor.
+
+1. Abra o receptor atualizado no Windows e instale Remote-Teclado-e-Mouse-2.1.1.apk no Android 9 ou posterior. Use uma rede privada de confiança.
 2. No painel do PC, clique em **Parear APK**. Abra o app e toque em **Ler QR do PC**. A câmera é usada apenas para esse código. O QR dura cinco minutos. Não o compartilhe.
 3. Feche a aba de controle no celular se ela estiver ativa. O app e o navegador podem ficar cadastrados ao mesmo tempo, com uma conexão ativa por vez. Para revogar, use **Esquecer APK** ou **Esquecer navegador** no painel.
 4. Depois, abra o app no mesmo Wi-Fi. A conexão é suspensa em segundo plano e retomada ao voltar. Deixe o receptor aberto. Ao mudar de rede no PC, reabra o receptor para ele selecionar o novo endereço.

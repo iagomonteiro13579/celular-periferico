@@ -29,7 +29,7 @@ nav [aria-pressed=true],.enter{background:var(--green);color:#172110}
 .hint svg{width:45px;height:45px;color:var(--green);margin-bottom:11px;stroke-width:2.5}
 .hint b{color:var(--txt);font-weight:600;font-size:1.1rem;letter-spacing:-.3px;margin-bottom:3px}
 .inUse .hint{opacity:.13}
-#pointer{position:absolute;transform:translate(-50%,-50%);background:#c0fa8233;border:1px solid var(--green);width:48px;height:48px;border-radius:100%}
+#pointer{position:absolute;left:0;top:0;will-change:transform;background:#c0fa8233;border:1px solid var(--green);width:48px;height:48px;border-radius:100%}
 #mock{position:absolute;fill:var(--green);stroke:#151916;width:26px;height:26px}
 #gesture{position:absolute;bottom:18px;left:0;width:100%;text-align:center;color:var(--green);font-weight:600}
 .clicks{margin:10px 0 22px}

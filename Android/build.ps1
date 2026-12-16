@@ -7,7 +7,7 @@ $bt="$env:ANDROID_HOME\build-tools\36.0.0"
 $platform="$env:ANDROID_HOME\platforms\android-36.1\android.jar"
 $java="$env:JAVA_HOME\bin"
 $base=Split-Path $PSScriptRoot -Parent
-$apk=Join-Path $base "Remote-Teclado-e-Mouse-2.1.0.apk"
+$apk=Join-Path $base "Remote-Teclado-e-Mouse-2.1.1.apk"
 $libs=Join-Path $Work "apklibs"
 $stage=Join-Path $Work ("android-"+[Guid]::NewGuid().ToString("N"))
 $sign=Join-Path $env:LOCALAPPDATA 'RemoteTecladoMouse\AndroidSigning'
@@ -34,7 +34,7 @@ if(Test-Path "$PSScriptRoot\NOTICE.txt"){Copy-Item "$PSScriptRoot\NOTICE.txt" "$
 Assert-RemoteBuildStep "resources"
 & "$bt\aapt2.exe" link -I $platform --manifest "$PSScriptRoot\AndroidManifest.xml" -A "$stage\assets" -o "$stage\base.apk" "$stage\res.zip"
 Assert-RemoteBuildStep "manifest"
-& "$java\javac.exe" -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath "$bt\core-lambda-stubs.jar;$platform" -classpath ($jars -join ';') -d "$stage\classes" "$PSScriptRoot\Main.java" "$PSScriptRoot\Scan.java"
+& "$java\javac.exe" -encoding UTF-8 -source 8 -target 8 -Xlint:-options -bootclasspath "$bt\core-lambda-stubs.jar;$platform" -classpath ($jars -join ';') -d "$stage\classes" "$PSScriptRoot\Main.java" "$PSScriptRoot\Scan.java" "$PSScriptRoot\FastSocketFactory.java"
 Assert-RemoteBuildStep "javac"
 & "$java\jar.exe" cf "$stage\app.jar" -C "$stage\classes" .
 Assert-RemoteBuildStep "jar"
