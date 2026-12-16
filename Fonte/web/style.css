@@ -74,29 +74,54 @@ summary{cursor:pointer}
 .combo{justify-content:space-between;min-height:36px;margin-bottom:7px}
 .combo output{font-size:.85rem;font-weight:600;overflow-wrap:anywhere}
 .combo button{min-height:34px;background:none;border:none;font-size:.8rem;color:var(--sub)}
-#mods button{border-color:#53664c;color:var(--green)}
-#mods [aria-pressed=true]{background:var(--green);color:var(--base)}
-#groups{margin:10px 0}
-#groups button{font-weight:500;color:var(--sub);background:none;border:0;border-radius:0;min-height:39px;border-bottom:2px solid var(--edge)}
-#groups [aria-pressed=true]{color:var(--txt);border-color:var(--green)}
-#board{display:grid;gap:7px}
-#board .row{gap:4px}
-#board button{min-height:clamp(42px,6.1dvh,59px);background:#242a2b;font-size:clamp(.85rem,3.9vw,1rem);font-weight:550}
-#board button:active{background:#495940}
-#board [data-name=Space]{flex:2}
-#board [data-name=Enter],#board [data-name=NumEnter]{background:#35452f;color:var(--green);font-size:.86rem}
-#utility{margin-top:12px}
-#utility button{min-height:42px;font-size:.79rem}
-#only{flex:2}
-button:disabled{opacity:.45}
-#pcMode footer{min-height:55px}
-@media(orientation:portrait){
-.remote:has(#pcMode:not([hidden])){gap:11px;padding-top:max(9px,env(safe-area-inset-top))}
-#board button{min-height:clamp(40px,5.55dvh,56px)}
-#pcMode footer{min-height:0}
+.remote:has(#pcMode:not([hidden])){gap:10px;padding:10px 12px max(8px,env(safe-area-inset-bottom));max-width:570px}
+#kbMode:has(#pcMode:not([hidden])),#pcMode{display:flex;flex:1;flex-direction:column;min-width:0}
+#pcMode .combo{margin:0 6px}
+#pcMode footer{text-align:left;margin:4px 6px 12px;min-height:3em}
+#utility{margin:0 4px 14px}
+#utility button{min-height:38px;font-size:.8rem;border-radius:19px}
+#only{flex:1.8}
+button:disabled{opacity:.47}
+.deck{margin:auto -8px 0;padding:5px 4px 7px;background:#171c1d;border-radius:22px 22px 13px 13px;user-select:none;-webkit-user-select:none}
+#groups{gap:1px;margin:0 0 6px}
+#groups button,#mods button{font-size:clamp(12px,3.4vw,15px);font-weight:550;min-height:42px}
+#groups button{background:none;border:0;border-radius:20px;color:#bdc9c5}
+#groups [aria-pressed=true]{background:#38483d;color:var(--green)}
+#mods{margin:0 0 7px;gap:4px}
+#mods button{background:#222a29;border:1px solid #38433f;color:#d7e6dc;border-radius:12px}
+#mods [aria-pressed=true],#board [data-name=ShiftLocal][aria-pressed=true]{background:var(--green);color:#17211c}
+#board{display:grid;gap:6px;grid-template-rows:repeat(5,clamp(41px,6.45dvh,60px))}
+#board .row{gap:4px;min-width:0;align-items:stretch}
+#board button{position:relative;min-height:0;background:#33393b;color:#f3f6f5;box-shadow:0 1px 0 #080a0b;border:0;border-radius:9px;font-weight:450;font-size:clamp(14px,4vw,19px);font-family:Roboto,"Segoe UI",sans-serif;touch-action:manipulation;-webkit-touch-callout:none}
+#board[data-group=ABC] .row:not(:first-child) button,#board[data-group="?123"] .row:first-child button{font-size:clamp(19px,5.6vw,25px)}
+#board[data-group=ABC] .row:first-child button{background:#232a2b;color:#c7d5d0;font-size:.94rem;border-radius:14px}
+#board[data-group=ABC] .row:nth-child(3){padding-inline:calc(5% + .2px)}
+#board[data-group=ABC] .row:nth-child(4){display:grid;grid-template-columns:1.5fr repeat(7,1fr) 1.5fr}
+#board [data-hint]::after{content:attr(data-hint);position:absolute;top:3px;right:5px;font-size:10px;color:#acb8b5;line-height:1}
+#board [data-hint]{padding-top:5px}
+#board [data-name=ShiftLocal],#board [data-name=Backspace],#board [data-name=ToLetters],#board [data-name=ToNumbers]{background:#414d4d;border-radius:16px}
+#board [data-name=ToNumbers],#board [data-name=ToLetters]{flex:1.6;font-size:.94rem!important}
+#board [data-name=Space]{flex:4;font-size:clamp(12px,3.3vw,15px)!important;color:#bdc7c4}
+#board [data-name=Enter],#board [data-name=NumEnter]{background:var(--green);color:#17211c;border-radius:18px}
+#board[data-group=ABC] [data-name=Enter]{flex:1.55;font-size:1.7rem!important}
+#board[data-group="Mídia"]{grid-template-rows:repeat(3,clamp(70px,11dvh,100px))}
+#board[data-group="Mídia"] button{font-size:clamp(12px,3.6vw,16px)}
+#board button:active{filter:brightness(1.6);transform:translateY(1px)}
+#forget{width:100%;margin-top:16px}
+@media(max-height:740px){#pcMode footer{font-size:.77rem;margin:0 5px 6px}#utility{margin-bottom:6px}.switch{margin-bottom:1px}#mods button,#groups button{min-height:37px}}
+@media(max-height:660px){#pcMode footer{display:none}.remote:has(#pcMode:not([hidden])){gap:5px;padding-top:3px}#utility button{min-height:32px}#board{gap:4px}}
+@media(max-width:360px){#board .row{gap:3px}#board [data-hint]::after{font-size:9px;right:3px}#board button{font-size:13px}.row button{font-size:.74rem}}
+@media(orientation:landscape) and (max-height:510px){
+.remote:has(#pcMode:not([hidden])){max-width:none;display:grid;grid-template-columns:126px 1fr;align-items:start;gap:14px}
+.remote:has(#pcMode:not([hidden])) nav,.remote:has(#pcMode:not([hidden])) .switch{flex-direction:column}
+.remote:has(#pcMode:not([hidden])) nav button,.remote:has(#pcMode:not([hidden])) .switch button{width:100%;font-size:.78rem}
+.remote:has(#pcMode:not([hidden])) .switch{position:absolute;top:108px;left:12px;width:126px}
+#utility{position:absolute;top:200px;left:12px;width:120px;display:grid}
+#utility button{font-size:.74rem}#board{grid-template-rows:repeat(5,clamp(33px,10.5dvh,48px))}
+#board[data-group="Mídia"]{grid-template-rows:repeat(3,56px)}
+#board[data-group=ABC] .row:not(:first-child) button{font-size:18px}
+#groups button,#mods button{min-height:32px}
 }
-@media(max-width:365px){.remote{padding-inline:10px}.row button{font-size:.76rem}#board .row{gap:3px}#board button{border-radius:7px;font-size:.81rem}}
-@media(orientation:landscape) and (max-height:510px){.remote:has(#pcMode:not([hidden])){display:grid;grid-template-columns:155px 1fr;align-items:start}.remote:has(#pcMode:not([hidden])) nav{flex-direction:column}.remote:has(#pcMode:not([hidden])) nav button{width:100%}#board button{min-height:36px}#board{gap:4px}#groups,#utility,.switch{margin:4px 0}}
 
 .remote header strong{font-size:clamp(13px,4vw,18px);letter-spacing:-.45px;gap:6px}
 .remote .logo{width:25px;height:25px;flex-shrink:0}

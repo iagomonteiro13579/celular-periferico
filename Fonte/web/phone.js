@@ -15,40 +15,91 @@ function fail(msg) {
   ended = true; ready = false; clearTimeout(retry);
   ws?.close(); clearPad(); resetText(); state('Desconectado',msg);
 }
+// The non-extractable signing key stays in this browser profile.
+function storageRequest(request) {
+  return new Promise((resolve,reject)=>{
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+async function identity() {
+  if(!window.crypto?.subtle || !window.indexedDB) throw Error('storage');
+  const req=indexedDB.open('remote-device',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('keys');
+  const db=await storageRequest(req);
+  try {
+    const read=()=>storageRequest(db.transaction('keys').objectStore('keys').get('device'));
+    let keys=await read();
+    if(!keys){
+      const created=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+      const tx=db.transaction('keys','readwrite');
+      await new Promise((resolve,reject)=>{
+        tx.oncomplete=resolve;
+        tx.onabort=()=>tx.error?.name==='ConstraintError'?resolve():reject(tx.error);
+        tx.objectStore('keys').add(created,'device');
+      });
+      keys=await read();
+    }
+    return keys;
+  }finally{db.close()}
+}
+const base64=buffer=>btoa(String.fromCharCode(...new Uint8Array(buffer)));
+let device,delay=500;
+async function prove(nonce){
+  device ||= identity();
+  const keys=await device;
+  const publicKey=await crypto.subtle.exportKey('raw',keys.publicKey);
+  const data=new TextEncoder().encode('Remote-v2:'+nonce);
+  const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,data);
+  return JSON.stringify({qr:token,public:base64(publicKey),signature:base64(signature)});
+}
 function connect() {
-  if (ended || demo || document.hidden) return;
-  if (!/^[A-Za-z0-9_-]{32}$/.test(token)) return fail('Use o QR Code da janela do Remote Teclado e Mouse no computador.');
-  if (ws && ws.readyState < 2) return;
+  if (ended || demo || document.hidden || (ws && ws.readyState<2)) return;
+  clearTimeout(retry);
   state('Conectando…');
-  const c = ws = new WebSocket('wss://' + location.host + '/socket');
-  const timeout = setTimeout(()=>c.close(),6500);
-  c.onopen = () => c.send(token);
-  c.onmessage = ({data}) => {
-    if(c!==ws) return;
-    lastSeen = Date.now();
-    if(data.startsWith('ok:')) {
-      clearTimeout(timeout); token = data.slice(3); ready = true; retryStart = 0;
-      state('Conectado');
-    } else if (data==='denied') fail('QR usado, expirado ou em uso. Abra o Remote Teclado e Mouse novamente no PC.');
-    else if (data==='blocked') fail('O Windows recusou a entrada. Confira se o programa em foco está como administrador.');
+  const c=ws=new WebSocket('wss://'+location.host+'/socket');
+  const timeout=setTimeout(()=>c.close(),8500);
+  let busy=false;
+  c.onmessage=async({data})=>{
+    if(c!==ws || ended)return;
+    lastSeen=Date.now();
+    if(data.startsWith('challenge:')){
+      try{
+        const proof=await prove(data.slice(10));
+        if(c===ws && c.readyState===1)c.send(proof);
+      }catch{fail('Não foi possível salvar a chave. Use uma aba normal do Chrome, com dados de sites permitidos.')}
+    }else if(data==='ok'){
+      clearTimeout(timeout);token='';ready=true;delay=500;state('Conectado');
+    }else if(data==='denied')fail('Este navegador não está pareado. Leia o QR do PC ou use “Esquecer celular” no painel para trocar de navegador.');
+    else if(data==='storage')fail('O PC não conseguiu salvar o pareamento. Confira a pasta de dados do usuário.');
+    else if(data==='busy'){busy=true;delay=2500}
+    else if(data==='blocked')state('Conectado','O Windows recusou a entrada. Confira a janela em foco.');
   };
-  c.onclose = event => {
+  c.onclose=event=>{
     clearTimeout(timeout);
-    if(c!==ws || ended) return;
-    if(event.code===1000 && event.reason==='closed') return fail('Sessão encerrada. Para voltar, abra o Remote Teclado e Mouse no PC.');
-    ready = false; clearPad(); resetText();clearMods();
-    retryStart ||= Date.now();
-    if(Date.now()-retryStart > 16000) return fail('Sem conexão. Confira o Wi-Fi e abra um novo QR no PC.');
-    state('Reconectando…','Entradas suspensas. Confira se o Remote Teclado e Mouse continua aberto no PC.');
-    clearTimeout(retry); retry = setTimeout(connect,1500);
+    if(c!==ws || ended)return;
+    ready=false;clearPad();resetText();clearMods();
+    if(event.code===4003)return fail('O PC esqueceu este celular. Para parear novamente, leia o novo QR.');
+    state(busy?'Em outra aba':'Reconectando…',busy?'Feche a outra aba do controle para usar esta.':'Aguardando o PC e o Wi-Fi. A conexão volta automaticamente.');
+    clearTimeout(retry);retry=setTimeout(connect,delay);
+    delay=Math.min(8000,Math.round(delay*1.6));
   };
 }
-let retryStart = 0;
+function refresh(){
+ if(ended || demo || document.hidden)return;
+ if(ready && Date.now()-lastSeen>9000){
+  ready=false;clearPad();clearMods();resetText();ws?.close();ws=null;
+ }
+ if(!ready)connect();
+}
+window.addEventListener('online',refresh);
+window.addEventListener('focus',refresh);
 setInterval(()=>{
   if(demo || !ready || ws.readyState!==1) return;
-  if(Date.now()-lastSeen>10500) {ws.close();return}
+  if(Date.now()-lastSeen>10500) {refresh();return}
   ws.send('ping');
 },3000);
+
 function send(e) {
   if(!ready) return false;
   if(demo) {simulate(e); return true}
@@ -59,14 +110,14 @@ function send(e) {
 }
 statusButton.onclick = () => {
   $('title').textContent = demo?'Simulação local':'Sessão local';
-  $('description').textContent = demo?'O cursor verde e a área de texto simulam o uso. Esta página não controla o PC.':'O controle atua na janela em foco no Windows. Para conectar outro aparelho, encerre e abra o Remote Teclado e Mouse de novo.';
+  $('description').textContent = demo?'O cursor verde e a área de texto simulam o uso. Esta página não controla o PC.':'Salve a página nos favoritos. Para trocar de celular, use “Esquecer celular” no painel do PC.';
   $('stop').hidden = demo || !ready;
   $('info').showModal();
 };
 $('back').onclick = ()=>$('info').close();
 $('stop').onclick = () => {
   if(ws?.readyState===1) ws.send('bye');
-  $('info').close(); fail('Sessão encerrada. Para voltar, abra o Remote Teclado e Mouse no PC.');
+  $('info').close(); fail('Controle pausado. Recarregue esta página para reconectar.');
 };
 function mode(kb) {
   clearPad(); $('padMode').hidden = kb; $('kbMode').hidden = !kb;
@@ -212,10 +263,7 @@ document.querySelectorAll('#nativeMode button').forEach(b=>{
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){clearPad();box.blur();resetText()}
-  else if(!demo && !ended) {
-    if(ready && Date.now()-lastSeen>10000)ws.close();
-    else if(!ready)connect();
-  }
+  else refresh();
 });
 window.addEventListener('pagehide',()=>{clearPad();ws?.close()});
 window.addEventListener('pageshow',e=>{if(e.persisted)connect()});
@@ -242,25 +290,31 @@ if(demo) {
 // PC mode. Modifiers are staged locally and released in the same Windows batch.
 const layouts={
  'ABC':[
- ['Esc','Tab','CapsLock','Backspace','Del'],
- [...'1234567890'],[...'QWERTYUIOP'],[...'ASDFGHJKL','Cedilla'],
- [...'ZXCVBNM','Comma','Dot','Slash'],
- ['Space','Enter'],['Left','Up','Down','Right']],
- 'Símbolos':[
- ['Quote','1','2','3','4','5','6'],['7','8','9','0','Minus','Equal'],
- ['Acute','BracketL','BracketR','Tilde','Cedilla'],
- ['Backslash','Comma','Dot','Semicolon','Slash'],
- ['Tab','Space','Backspace','Enter']],
- 'F1–F12':[
- ['F1','F2','F3','F4','F5','F6'],['F7','F8','F9','F10','F11','F12'],
- ['PrintScreen','ScrollLock','Pause','Menu'],['Insert','Home','PageUp'],['Del','End','PageDown'],
- ['Esc','Left','Up','Down','Right','Enter']],
- 'Numérico':[
+ ['Esc','Tab','Left','Right','Del'],
+ [...'QWERTYUIOP'],[...'ASDFGHJKL'],
+ ['ShiftLocal',...'ZXCVBNM','Backspace'],
+ ['ToNumbers','Comma','Cedilla','Space','Dot','Enter']],
+ '?123':[
+ [...'1234567890'],['Quote','Minus','Equal','BracketL','BracketR','Backslash'],
+ ['Acute','Tilde','Cedilla','Comma','Dot','Semicolon','Slash'],
+ ['ShiftLocal','Tab','Del','Backspace'],
+ ['ToLetters','Comma','Space','Dot','Enter']],
+ 'Fn':[
+ ['Esc','PrintScreen','ScrollLock','Pause'],
+ ['F1','F2','F3','F4'],['F5','F6','F7','F8'],['F9','F10','F11','F12'],
+ ['CapsLock','Tab','Menu','Del']],
+ 'Editar':[
+ ['Insert','Home','PageUp'],['Del','End','PageDown'],
+ ['Tab','Up','Backspace'],['Left','Down','Right'],['Esc','Space','Enter']],
+ 'Num':[
  ['NumLock','NumDivide','NumMultiply','NumMinus'],
  ['Num7','Num8','Num9','NumPlus'],['Num4','Num5','Num6','Backspace'],
- ['Num1','Num2','Num3','NumEnter'],['Num0','NumDecimal','NumComma']]
+ ['Num1','Num2','Num3','NumEnter'],['Num0','NumDecimal','NumComma']],
+ 'Mídia':[
+ ['VolumeDown','Mute','VolumeUp'],['Previous','PlayPause','Next'],['StopMedia']]
 };
-const labels={Backspace:'⌫',CapsLock:'Caps',Cedilla:'Ç',Space:'Espaço',Enter:'Enter ↵',
+const labels={ShiftLocal:'⇧',ToNumbers:'?123',ToLetters:'ABC',Mute:'Silenciar',VolumeDown:'Volume −',VolumeUp:'Volume +',Previous:'Anterior',PlayPause:'Tocar / Pausar',Next:'Próxima',StopMedia:'Parar',
+ Backspace:'⌫',CapsLock:'Caps',Cedilla:'Ç',Space:'Espaço',Enter:'Enter ↵',
  Left:'←',Up:'↑',Right:'→',Down:'↓',Minus:'-',Equal:'=',Quote:"'",Acute:'´',Tilde:'~',
  BracketL:'[',BracketR:']',Backslash:'\\',Comma:',',Dot:'.',Semicolon:';',Slash:'/',
  PrintScreen:'PrtSc',ScrollLock:'Scroll',Insert:'Ins',PageUp:'PgUp',PageDown:'PgDn',
@@ -278,7 +332,15 @@ function updateMods(){
  $('clearMods').disabled=!mods.length;
  for(const b of $('board').querySelectorAll('button')){
    const name=b.dataset.name;
-   b.textContent=mods.some(x=>x.endsWith('Shift')) && shifted[name] || display(name);
+   const upper=mods.some(x=>x.endsWith('Shift'));
+   let label=upper && shifted[name] || display(name);
+   if(group==='ABC'){
+     if(name==='Space')label='Português';
+     if(name==='Enter')label='↵';
+     if(!upper && (/^[A-Z]$/.test(name)||name==='Cedilla'))label=label.toLowerCase();
+   }
+   if(name==='ShiftLocal')b.setAttribute('aria-pressed',upper);
+   b.textContent=label;
  }
 }
 function clearMods(){mods=[];updateMods()}
@@ -302,30 +364,61 @@ function playKey(name){
  clearMods();
  if(sent)$('combo').textContent=(demo?'Simulado · ':'Enviado · ')+combo;
 }
+function choose(label){group=label;renderBoard()}
+function bindKey(b,name){
+  b.dataset.name=name;b.title=name;
+  if(name==='ToNumbers'){b.onclick=()=>choose('?123');return}
+  if(name==='ToLetters'){b.onclick=()=>choose('ABC');return}
+  if(name==='ShiftLocal'){
+    b.setAttribute('aria-label','Shift');
+    b.onclick=()=>$('mods').querySelector('[data-name$="Shift"]').click();
+    return;
+  }
+  const idx='QWERTYUIOP'.indexOf(name);
+  if(group==='ABC' && idx>=0)b.dataset.hint='1234567890'[idx];
+  if(['Backspace','Left','Up','Down','Right','Space','Tab','Del','Enter'].includes(name))b.setAttribute('aria-label',name);
+  if(!b.dataset.hint && !(group==='ABC' && name==='C'))return;
+  let timer,held=false;
+  const cancel=()=>clearTimeout(timer);
+  b.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0)return;
+    held=false;cancel();
+    timer=setTimeout(()=>{
+      if(!b.isConnected || document.hidden)return;
+      held=true;
+      playKey(b.dataset.hint || 'Cedilla');
+    },460);
+  };
+  b.onpointercancel=b.onpointerleave=b.onpointerup=cancel;
+  b.oncontextmenu=e=>e.preventDefault();
+  b.onclick=()=>{cancel();if(!held)playKey(name);held=false};
+}
 function renderBoard(){
+ $('board').dataset.group=group;
  for(const b of $('groups').children)b.setAttribute('aria-pressed',b.textContent===group);
  $('board').replaceChildren();
  for(const keys of layouts[group]){
   const row=document.createElement('div');row.className='row';$('board').append(row);
   for(const name of keys){
-    const b=button(row,display(name),()=>playKey(name));b.dataset.name=name;
-    b.title=name;
-    if(['Backspace','Left','Up','Down','Right','Space','Tab','Del'].includes(name))b.setAttribute('aria-label',name);
+    const b=button(row,display(name),()=>playKey(name));bindKey(b,name);
   }
  }
  $('help').textContent=({
-  'ABC':'Toque em Ctrl, Shift e P para enviar Ctrl+Shift+P. Os modificadores valem para uma combinação.',
-  'Símbolos':'Legendas ABNT2. Toque em Shift para ver os outros símbolos. O layout ativo do Windows determina o caractere.',
-  'F1–F12':'Escolha os modificadores antes da tecla. Alt + F4 pode fechar o programa em foco.',
-  'Numérico':'Num Lk alterna o Num Lock do PC. O resultado depende do estado dessa tecla e do layout do Windows.'
+  'ABC':'Segure as letras de cima para números ou C para ç. Para atalhos, toque nos modificadores antes da letra.',
+  '?123':'Toque em Shift para alternar os símbolos do layout ABNT2. A tecla ABC volta às letras.',
+  'Fn':'F1 a F12 e funções do PC. A tecla Fn física do notebook depende do fabricante.',
+  'Editar':'Use Shift com as setas para selecionar ou Ctrl com as setas para avançar por palavras.',
+  'Num':'Num Lk alterna o teclado numérico do Windows.',
+  'Mídia':'Controle o volume e a reprodução no computador.'
  })[group];
  updateMods();
 }
-for(const label of Object.keys(layouts))button($('groups'),label,()=>{group=label;renderBoard()});
+for(const label of Object.keys(layouts))button($('groups'),label,()=>choose(label));
 $('only').onclick=()=>playKey('');
 $('side').onclick=()=>{rightSide=!rightSide;mods=[];renderMods()};
 $('clearMods').onclick=clearMods;
 function pcMode(pc){
+ try{localStorage.setItem('keyboard',pc?'pc':'phone')}catch{}
  box.blur();resetText();clearMods();
  $('nativeMode').hidden=pc;$('pcMode').hidden=!pc;
  $('native').setAttribute('aria-pressed',!pc);$('pc').setAttribute('aria-pressed',pc);
@@ -335,3 +428,4 @@ $('pc').onclick=()=>pcMode(true);
 $('native').onclick=()=>pcMode(false);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMods()});
 renderMods();renderBoard();
+try{if(localStorage.getItem('keyboard')==='phone')pcMode(false)}catch{}

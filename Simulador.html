@@ -78,29 +78,54 @@ summary{cursor:pointer}
 .combo{justify-content:space-between;min-height:36px;margin-bottom:7px}
 .combo output{font-size:.85rem;font-weight:600;overflow-wrap:anywhere}
 .combo button{min-height:34px;background:none;border:none;font-size:.8rem;color:var(--sub)}
-#mods button{border-color:#53664c;color:var(--green)}
-#mods [aria-pressed=true]{background:var(--green);color:var(--base)}
-#groups{margin:10px 0}
-#groups button{font-weight:500;color:var(--sub);background:none;border:0;border-radius:0;min-height:39px;border-bottom:2px solid var(--edge)}
-#groups [aria-pressed=true]{color:var(--txt);border-color:var(--green)}
-#board{display:grid;gap:7px}
-#board .row{gap:4px}
-#board button{min-height:clamp(42px,6.1dvh,59px);background:#242a2b;font-size:clamp(.85rem,3.9vw,1rem);font-weight:550}
-#board button:active{background:#495940}
-#board [data-name=Space]{flex:2}
-#board [data-name=Enter],#board [data-name=NumEnter]{background:#35452f;color:var(--green);font-size:.86rem}
-#utility{margin-top:12px}
-#utility button{min-height:42px;font-size:.79rem}
-#only{flex:2}
-button:disabled{opacity:.45}
-#pcMode footer{min-height:55px}
-@media(orientation:portrait){
-.remote:has(#pcMode:not([hidden])){gap:11px;padding-top:max(9px,env(safe-area-inset-top))}
-#board button{min-height:clamp(40px,5.55dvh,56px)}
-#pcMode footer{min-height:0}
+.remote:has(#pcMode:not([hidden])){gap:10px;padding:10px 12px max(8px,env(safe-area-inset-bottom));max-width:570px}
+#kbMode:has(#pcMode:not([hidden])),#pcMode{display:flex;flex:1;flex-direction:column;min-width:0}
+#pcMode .combo{margin:0 6px}
+#pcMode footer{text-align:left;margin:4px 6px 12px;min-height:3em}
+#utility{margin:0 4px 14px}
+#utility button{min-height:38px;font-size:.8rem;border-radius:19px}
+#only{flex:1.8}
+button:disabled{opacity:.47}
+.deck{margin:auto -8px 0;padding:5px 4px 7px;background:#171c1d;border-radius:22px 22px 13px 13px;user-select:none;-webkit-user-select:none}
+#groups{gap:1px;margin:0 0 6px}
+#groups button,#mods button{font-size:clamp(12px,3.4vw,15px);font-weight:550;min-height:42px}
+#groups button{background:none;border:0;border-radius:20px;color:#bdc9c5}
+#groups [aria-pressed=true]{background:#38483d;color:var(--green)}
+#mods{margin:0 0 7px;gap:4px}
+#mods button{background:#222a29;border:1px solid #38433f;color:#d7e6dc;border-radius:12px}
+#mods [aria-pressed=true],#board [data-name=ShiftLocal][aria-pressed=true]{background:var(--green);color:#17211c}
+#board{display:grid;gap:6px;grid-template-rows:repeat(5,clamp(41px,6.45dvh,60px))}
+#board .row{gap:4px;min-width:0;align-items:stretch}
+#board button{position:relative;min-height:0;background:#33393b;color:#f3f6f5;box-shadow:0 1px 0 #080a0b;border:0;border-radius:9px;font-weight:450;font-size:clamp(14px,4vw,19px);font-family:Roboto,"Segoe UI",sans-serif;touch-action:manipulation;-webkit-touch-callout:none}
+#board[data-group=ABC] .row:not(:first-child) button,#board[data-group="?123"] .row:first-child button{font-size:clamp(19px,5.6vw,25px)}
+#board[data-group=ABC] .row:first-child button{background:#232a2b;color:#c7d5d0;font-size:.94rem;border-radius:14px}
+#board[data-group=ABC] .row:nth-child(3){padding-inline:calc(5% + .2px)}
+#board[data-group=ABC] .row:nth-child(4){display:grid;grid-template-columns:1.5fr repeat(7,1fr) 1.5fr}
+#board [data-hint]::after{content:attr(data-hint);position:absolute;top:3px;right:5px;font-size:10px;color:#acb8b5;line-height:1}
+#board [data-hint]{padding-top:5px}
+#board [data-name=ShiftLocal],#board [data-name=Backspace],#board [data-name=ToLetters],#board [data-name=ToNumbers]{background:#414d4d;border-radius:16px}
+#board [data-name=ToNumbers],#board [data-name=ToLetters]{flex:1.6;font-size:.94rem!important}
+#board [data-name=Space]{flex:4;font-size:clamp(12px,3.3vw,15px)!important;color:#bdc7c4}
+#board [data-name=Enter],#board [data-name=NumEnter]{background:var(--green);color:#17211c;border-radius:18px}
+#board[data-group=ABC] [data-name=Enter]{flex:1.55;font-size:1.7rem!important}
+#board[data-group="Mídia"]{grid-template-rows:repeat(3,clamp(70px,11dvh,100px))}
+#board[data-group="Mídia"] button{font-size:clamp(12px,3.6vw,16px)}
+#board button:active{filter:brightness(1.6);transform:translateY(1px)}
+#forget{width:100%;margin-top:16px}
+@media(max-height:740px){#pcMode footer{font-size:.77rem;margin:0 5px 6px}#utility{margin-bottom:6px}.switch{margin-bottom:1px}#mods button,#groups button{min-height:37px}}
+@media(max-height:660px){#pcMode footer{display:none}.remote:has(#pcMode:not([hidden])){gap:5px;padding-top:3px}#utility button{min-height:32px}#board{gap:4px}}
+@media(max-width:360px){#board .row{gap:3px}#board [data-hint]::after{font-size:9px;right:3px}#board button{font-size:13px}.row button{font-size:.74rem}}
+@media(orientation:landscape) and (max-height:510px){
+.remote:has(#pcMode:not([hidden])){max-width:none;display:grid;grid-template-columns:126px 1fr;align-items:start;gap:14px}
+.remote:has(#pcMode:not([hidden])) nav,.remote:has(#pcMode:not([hidden])) .switch{flex-direction:column}
+.remote:has(#pcMode:not([hidden])) nav button,.remote:has(#pcMode:not([hidden])) .switch button{width:100%;font-size:.78rem}
+.remote:has(#pcMode:not([hidden])) .switch{position:absolute;top:108px;left:12px;width:126px}
+#utility{position:absolute;top:200px;left:12px;width:120px;display:grid}
+#utility button{font-size:.74rem}#board{grid-template-rows:repeat(5,clamp(33px,10.5dvh,48px))}
+#board[data-group="Mídia"]{grid-template-rows:repeat(3,56px)}
+#board[data-group=ABC] .row:not(:first-child) button{font-size:18px}
+#groups button,#mods button{min-height:32px}
 }
-@media(max-width:365px){.remote{padding-inline:10px}.row button{font-size:.76rem}#board .row{gap:3px}#board button{border-radius:7px;font-size:.81rem}}
-@media(orientation:landscape) and (max-height:510px){.remote:has(#pcMode:not([hidden])){display:grid;grid-template-columns:155px 1fr;align-items:start}.remote:has(#pcMode:not([hidden])) nav{flex-direction:column}.remote:has(#pcMode:not([hidden])) nav button{width:100%}#board button{min-height:36px}#board{gap:4px}#groups,#utility,.switch{margin:4px 0}}
 
 .remote header strong{font-size:clamp(13px,4vw,18px);letter-spacing:-.45px;gap:6px}
 .remote .logo{width:25px;height:25px;flex-shrink:0}
@@ -131,8 +156,8 @@ button:disabled{opacity:.45}
 <footer>Segure e deslize para arrastar.</footer>
 </section>
 <section id="kbMode" hidden>
-<div class="switch"><button id="native" aria-pressed="true">Celular</button><button id="pc" aria-pressed="false">Teclado completo</button></div>
-<div id="nativeMode">
+<div class="switch"><button id="pc" aria-pressed="true">Teclado completo</button><button id="native" aria-pressed="false">Teclado do celular</button></div>
+<div id="nativeMode" hidden>
 <label for="typing" id="caption">Digitação ao vivo</label>
 <textarea id="typing" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="enter"></textarea>
 <div class="keys">
@@ -144,17 +169,19 @@ button:disabled{opacity:.45}
 <div class="symbols"></div>
 <footer>O texto vai para a janela ativa do PC. Ctrl+V usa a área de transferência do Windows.</footer>
 </div>
-<div id="pcMode" hidden>
+<div id="pcMode">
 <div class="combo"><output id="combo" aria-live="polite">Escolha uma tecla</output><button id="clearMods">Limpar</button></div>
-<div id="mods" class="row"></div>
-<div id="groups" class="row"></div>
-<div id="board"></div>
+<footer id="help"></footer>
 <div class="row" id="utility"><button id="side">Lado esq.</button><button id="only">Enviar só modificadores</button></div>
-<footer id="help">Toque em Ctrl, Shift e P para enviar Ctrl+Shift+P. Os modificadores valem para uma combinação.</footer>
+<div class="deck">
+<div id="groups" class="row" aria-label="Grupos de teclas"></div>
+<div id="mods" class="row"></div>
+<div id="board"></div>
+</div>
 </div>
 </section>
 </main>
-<dialog id="info"><h2 id="title">Sessão local</h2><p id="description"></p><button id="back">Voltar</button><button class="end" id="stop">Encerrar sessão</button></dialog>
+<dialog id="info"><h2 id="title">Sessão local</h2><p id="description"></p><button id="back">Voltar</button><button class="end" id="stop">Pausar controle</button></dialog>
 <script>'use strict';
 const $ = id => document.getElementById(id);
 const demo = location.protocol === 'file:';
@@ -172,40 +199,91 @@ function fail(msg) {
   ended = true; ready = false; clearTimeout(retry);
   ws?.close(); clearPad(); resetText(); state('Desconectado',msg);
 }
+// The non-extractable signing key stays in this browser profile.
+function storageRequest(request) {
+  return new Promise((resolve,reject)=>{
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+async function identity() {
+  if(!window.crypto?.subtle || !window.indexedDB) throw Error('storage');
+  const req=indexedDB.open('remote-device',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('keys');
+  const db=await storageRequest(req);
+  try {
+    const read=()=>storageRequest(db.transaction('keys').objectStore('keys').get('device'));
+    let keys=await read();
+    if(!keys){
+      const created=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+      const tx=db.transaction('keys','readwrite');
+      await new Promise((resolve,reject)=>{
+        tx.oncomplete=resolve;
+        tx.onabort=()=>tx.error?.name==='ConstraintError'?resolve():reject(tx.error);
+        tx.objectStore('keys').add(created,'device');
+      });
+      keys=await read();
+    }
+    return keys;
+  }finally{db.close()}
+}
+const base64=buffer=>btoa(String.fromCharCode(...new Uint8Array(buffer)));
+let device,delay=500;
+async function prove(nonce){
+  device ||= identity();
+  const keys=await device;
+  const publicKey=await crypto.subtle.exportKey('raw',keys.publicKey);
+  const data=new TextEncoder().encode('Remote-v2:'+nonce);
+  const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,data);
+  return JSON.stringify({qr:token,public:base64(publicKey),signature:base64(signature)});
+}
 function connect() {
-  if (ended || demo || document.hidden) return;
-  if (!/^[A-Za-z0-9_-]{32}$/.test(token)) return fail('Use o QR Code da janela do Remote Teclado e Mouse no computador.');
-  if (ws && ws.readyState < 2) return;
+  if (ended || demo || document.hidden || (ws && ws.readyState<2)) return;
+  clearTimeout(retry);
   state('Conectando…');
-  const c = ws = new WebSocket('wss://' + location.host + '/socket');
-  const timeout = setTimeout(()=>c.close(),6500);
-  c.onopen = () => c.send(token);
-  c.onmessage = ({data}) => {
-    if(c!==ws) return;
-    lastSeen = Date.now();
-    if(data.startsWith('ok:')) {
-      clearTimeout(timeout); token = data.slice(3); ready = true; retryStart = 0;
-      state('Conectado');
-    } else if (data==='denied') fail('QR usado, expirado ou em uso. Abra o Remote Teclado e Mouse novamente no PC.');
-    else if (data==='blocked') fail('O Windows recusou a entrada. Confira se o programa em foco está como administrador.');
+  const c=ws=new WebSocket('wss://'+location.host+'/socket');
+  const timeout=setTimeout(()=>c.close(),8500);
+  let busy=false;
+  c.onmessage=async({data})=>{
+    if(c!==ws || ended)return;
+    lastSeen=Date.now();
+    if(data.startsWith('challenge:')){
+      try{
+        const proof=await prove(data.slice(10));
+        if(c===ws && c.readyState===1)c.send(proof);
+      }catch{fail('Não foi possível salvar a chave. Use uma aba normal do Chrome, com dados de sites permitidos.')}
+    }else if(data==='ok'){
+      clearTimeout(timeout);token='';ready=true;delay=500;state('Conectado');
+    }else if(data==='denied')fail('Este navegador não está pareado. Leia o QR do PC ou use “Esquecer celular” no painel para trocar de navegador.');
+    else if(data==='storage')fail('O PC não conseguiu salvar o pareamento. Confira a pasta de dados do usuário.');
+    else if(data==='busy'){busy=true;delay=2500}
+    else if(data==='blocked')state('Conectado','O Windows recusou a entrada. Confira a janela em foco.');
   };
-  c.onclose = event => {
+  c.onclose=event=>{
     clearTimeout(timeout);
-    if(c!==ws || ended) return;
-    if(event.code===1000 && event.reason==='closed') return fail('Sessão encerrada. Para voltar, abra o Remote Teclado e Mouse no PC.');
-    ready = false; clearPad(); resetText();clearMods();
-    retryStart ||= Date.now();
-    if(Date.now()-retryStart > 16000) return fail('Sem conexão. Confira o Wi-Fi e abra um novo QR no PC.');
-    state('Reconectando…','Entradas suspensas. Confira se o Remote Teclado e Mouse continua aberto no PC.');
-    clearTimeout(retry); retry = setTimeout(connect,1500);
+    if(c!==ws || ended)return;
+    ready=false;clearPad();resetText();clearMods();
+    if(event.code===4003)return fail('O PC esqueceu este celular. Para parear novamente, leia o novo QR.');
+    state(busy?'Em outra aba':'Reconectando…',busy?'Feche a outra aba do controle para usar esta.':'Aguardando o PC e o Wi-Fi. A conexão volta automaticamente.');
+    clearTimeout(retry);retry=setTimeout(connect,delay);
+    delay=Math.min(8000,Math.round(delay*1.6));
   };
 }
-let retryStart = 0;
+function refresh(){
+ if(ended || demo || document.hidden)return;
+ if(ready && Date.now()-lastSeen>9000){
+  ready=false;clearPad();clearMods();resetText();ws?.close();ws=null;
+ }
+ if(!ready)connect();
+}
+window.addEventListener('online',refresh);
+window.addEventListener('focus',refresh);
 setInterval(()=>{
   if(demo || !ready || ws.readyState!==1) return;
-  if(Date.now()-lastSeen>10500) {ws.close();return}
+  if(Date.now()-lastSeen>10500) {refresh();return}
   ws.send('ping');
 },3000);
+
 function send(e) {
   if(!ready) return false;
   if(demo) {simulate(e); return true}
@@ -216,14 +294,14 @@ function send(e) {
 }
 statusButton.onclick = () => {
   $('title').textContent = demo?'Simulação local':'Sessão local';
-  $('description').textContent = demo?'O cursor verde e a área de texto simulam o uso. Esta página não controla o PC.':'O controle atua na janela em foco no Windows. Para conectar outro aparelho, encerre e abra o Remote Teclado e Mouse de novo.';
+  $('description').textContent = demo?'O cursor verde e a área de texto simulam o uso. Esta página não controla o PC.':'Salve a página nos favoritos. Para trocar de celular, use “Esquecer celular” no painel do PC.';
   $('stop').hidden = demo || !ready;
   $('info').showModal();
 };
 $('back').onclick = ()=>$('info').close();
 $('stop').onclick = () => {
   if(ws?.readyState===1) ws.send('bye');
-  $('info').close(); fail('Sessão encerrada. Para voltar, abra o Remote Teclado e Mouse no PC.');
+  $('info').close(); fail('Controle pausado. Recarregue esta página para reconectar.');
 };
 function mode(kb) {
   clearPad(); $('padMode').hidden = kb; $('kbMode').hidden = !kb;
@@ -369,10 +447,7 @@ document.querySelectorAll('#nativeMode button').forEach(b=>{
 });
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){clearPad();box.blur();resetText()}
-  else if(!demo && !ended) {
-    if(ready && Date.now()-lastSeen>10000)ws.close();
-    else if(!ready)connect();
-  }
+  else refresh();
 });
 window.addEventListener('pagehide',()=>{clearPad();ws?.close()});
 window.addEventListener('pageshow',e=>{if(e.persisted)connect()});
@@ -399,25 +474,31 @@ if(demo) {
 // PC mode. Modifiers are staged locally and released in the same Windows batch.
 const layouts={
  'ABC':[
- ['Esc','Tab','CapsLock','Backspace','Del'],
- [...'1234567890'],[...'QWERTYUIOP'],[...'ASDFGHJKL','Cedilla'],
- [...'ZXCVBNM','Comma','Dot','Slash'],
- ['Space','Enter'],['Left','Up','Down','Right']],
- 'Símbolos':[
- ['Quote','1','2','3','4','5','6'],['7','8','9','0','Minus','Equal'],
- ['Acute','BracketL','BracketR','Tilde','Cedilla'],
- ['Backslash','Comma','Dot','Semicolon','Slash'],
- ['Tab','Space','Backspace','Enter']],
- 'F1–F12':[
- ['F1','F2','F3','F4','F5','F6'],['F7','F8','F9','F10','F11','F12'],
- ['PrintScreen','ScrollLock','Pause','Menu'],['Insert','Home','PageUp'],['Del','End','PageDown'],
- ['Esc','Left','Up','Down','Right','Enter']],
- 'Numérico':[
+ ['Esc','Tab','Left','Right','Del'],
+ [...'QWERTYUIOP'],[...'ASDFGHJKL'],
+ ['ShiftLocal',...'ZXCVBNM','Backspace'],
+ ['ToNumbers','Comma','Cedilla','Space','Dot','Enter']],
+ '?123':[
+ [...'1234567890'],['Quote','Minus','Equal','BracketL','BracketR','Backslash'],
+ ['Acute','Tilde','Cedilla','Comma','Dot','Semicolon','Slash'],
+ ['ShiftLocal','Tab','Del','Backspace'],
+ ['ToLetters','Comma','Space','Dot','Enter']],
+ 'Fn':[
+ ['Esc','PrintScreen','ScrollLock','Pause'],
+ ['F1','F2','F3','F4'],['F5','F6','F7','F8'],['F9','F10','F11','F12'],
+ ['CapsLock','Tab','Menu','Del']],
+ 'Editar':[
+ ['Insert','Home','PageUp'],['Del','End','PageDown'],
+ ['Tab','Up','Backspace'],['Left','Down','Right'],['Esc','Space','Enter']],
+ 'Num':[
  ['NumLock','NumDivide','NumMultiply','NumMinus'],
  ['Num7','Num8','Num9','NumPlus'],['Num4','Num5','Num6','Backspace'],
- ['Num1','Num2','Num3','NumEnter'],['Num0','NumDecimal','NumComma']]
+ ['Num1','Num2','Num3','NumEnter'],['Num0','NumDecimal','NumComma']],
+ 'Mídia':[
+ ['VolumeDown','Mute','VolumeUp'],['Previous','PlayPause','Next'],['StopMedia']]
 };
-const labels={Backspace:'⌫',CapsLock:'Caps',Cedilla:'Ç',Space:'Espaço',Enter:'Enter ↵',
+const labels={ShiftLocal:'⇧',ToNumbers:'?123',ToLetters:'ABC',Mute:'Silenciar',VolumeDown:'Volume −',VolumeUp:'Volume +',Previous:'Anterior',PlayPause:'Tocar / Pausar',Next:'Próxima',StopMedia:'Parar',
+ Backspace:'⌫',CapsLock:'Caps',Cedilla:'Ç',Space:'Espaço',Enter:'Enter ↵',
  Left:'←',Up:'↑',Right:'→',Down:'↓',Minus:'-',Equal:'=',Quote:"'",Acute:'´',Tilde:'~',
  BracketL:'[',BracketR:']',Backslash:'\\',Comma:',',Dot:'.',Semicolon:';',Slash:'/',
  PrintScreen:'PrtSc',ScrollLock:'Scroll',Insert:'Ins',PageUp:'PgUp',PageDown:'PgDn',
@@ -435,7 +516,15 @@ function updateMods(){
  $('clearMods').disabled=!mods.length;
  for(const b of $('board').querySelectorAll('button')){
    const name=b.dataset.name;
-   b.textContent=mods.some(x=>x.endsWith('Shift')) && shifted[name] || display(name);
+   const upper=mods.some(x=>x.endsWith('Shift'));
+   let label=upper && shifted[name] || display(name);
+   if(group==='ABC'){
+     if(name==='Space')label='Português';
+     if(name==='Enter')label='↵';
+     if(!upper && (/^[A-Z]$/.test(name)||name==='Cedilla'))label=label.toLowerCase();
+   }
+   if(name==='ShiftLocal')b.setAttribute('aria-pressed',upper);
+   b.textContent=label;
  }
 }
 function clearMods(){mods=[];updateMods()}
@@ -459,30 +548,61 @@ function playKey(name){
  clearMods();
  if(sent)$('combo').textContent=(demo?'Simulado · ':'Enviado · ')+combo;
 }
+function choose(label){group=label;renderBoard()}
+function bindKey(b,name){
+  b.dataset.name=name;b.title=name;
+  if(name==='ToNumbers'){b.onclick=()=>choose('?123');return}
+  if(name==='ToLetters'){b.onclick=()=>choose('ABC');return}
+  if(name==='ShiftLocal'){
+    b.setAttribute('aria-label','Shift');
+    b.onclick=()=>$('mods').querySelector('[data-name$="Shift"]').click();
+    return;
+  }
+  const idx='QWERTYUIOP'.indexOf(name);
+  if(group==='ABC' && idx>=0)b.dataset.hint='1234567890'[idx];
+  if(['Backspace','Left','Up','Down','Right','Space','Tab','Del','Enter'].includes(name))b.setAttribute('aria-label',name);
+  if(!b.dataset.hint && !(group==='ABC' && name==='C'))return;
+  let timer,held=false;
+  const cancel=()=>clearTimeout(timer);
+  b.onpointerdown=e=>{
+    if(!e.isPrimary || e.button!==0)return;
+    held=false;cancel();
+    timer=setTimeout(()=>{
+      if(!b.isConnected || document.hidden)return;
+      held=true;
+      playKey(b.dataset.hint || 'Cedilla');
+    },460);
+  };
+  b.onpointercancel=b.onpointerleave=b.onpointerup=cancel;
+  b.oncontextmenu=e=>e.preventDefault();
+  b.onclick=()=>{cancel();if(!held)playKey(name);held=false};
+}
 function renderBoard(){
+ $('board').dataset.group=group;
  for(const b of $('groups').children)b.setAttribute('aria-pressed',b.textContent===group);
  $('board').replaceChildren();
  for(const keys of layouts[group]){
   const row=document.createElement('div');row.className='row';$('board').append(row);
   for(const name of keys){
-    const b=button(row,display(name),()=>playKey(name));b.dataset.name=name;
-    b.title=name;
-    if(['Backspace','Left','Up','Down','Right','Space','Tab','Del'].includes(name))b.setAttribute('aria-label',name);
+    const b=button(row,display(name),()=>playKey(name));bindKey(b,name);
   }
  }
  $('help').textContent=({
-  'ABC':'Toque em Ctrl, Shift e P para enviar Ctrl+Shift+P. Os modificadores valem para uma combinação.',
-  'Símbolos':'Legendas ABNT2. Toque em Shift para ver os outros símbolos. O layout ativo do Windows determina o caractere.',
-  'F1–F12':'Escolha os modificadores antes da tecla. Alt + F4 pode fechar o programa em foco.',
-  'Numérico':'Num Lk alterna o Num Lock do PC. O resultado depende do estado dessa tecla e do layout do Windows.'
+  'ABC':'Segure as letras de cima para números ou C para ç. Para atalhos, toque nos modificadores antes da letra.',
+  '?123':'Toque em Shift para alternar os símbolos do layout ABNT2. A tecla ABC volta às letras.',
+  'Fn':'F1 a F12 e funções do PC. A tecla Fn física do notebook depende do fabricante.',
+  'Editar':'Use Shift com as setas para selecionar ou Ctrl com as setas para avançar por palavras.',
+  'Num':'Num Lk alterna o teclado numérico do Windows.',
+  'Mídia':'Controle o volume e a reprodução no computador.'
  })[group];
  updateMods();
 }
-for(const label of Object.keys(layouts))button($('groups'),label,()=>{group=label;renderBoard()});
+for(const label of Object.keys(layouts))button($('groups'),label,()=>choose(label));
 $('only').onclick=()=>playKey('');
 $('side').onclick=()=>{rightSide=!rightSide;mods=[];renderMods()};
 $('clearMods').onclick=clearMods;
 function pcMode(pc){
+ try{localStorage.setItem('keyboard',pc?'pc':'phone')}catch{}
  box.blur();resetText();clearMods();
  $('nativeMode').hidden=pc;$('pcMode').hidden=!pc;
  $('native').setAttribute('aria-pressed',!pc);$('pc').setAttribute('aria-pressed',pc);
@@ -492,4 +612,5 @@ $('pc').onclick=()=>pcMode(true);
 $('native').onclick=()=>pcMode(false);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMods()});
 renderMods();renderBoard();
+try{if(localStorage.getItem('keyboard')==='phone')pcMode(false)}catch{}
 </script></body></html>

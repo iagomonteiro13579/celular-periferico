@@ -28,8 +28,8 @@
 <footer>Segure e deslize para arrastar.</footer>
 </section>
 <section id="kbMode" hidden>
-<div class="switch"><button id="native" aria-pressed="true">Celular</button><button id="pc" aria-pressed="false">Teclado completo</button></div>
-<div id="nativeMode">
+<div class="switch"><button id="pc" aria-pressed="true">Teclado completo</button><button id="native" aria-pressed="false">Teclado do celular</button></div>
+<div id="nativeMode" hidden>
 <label for="typing" id="caption">Digitação ao vivo</label>
 <textarea id="typing" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="enter"></textarea>
 <div class="keys">
@@ -41,15 +41,17 @@
 <div class="symbols"></div>
 <footer>O texto vai para a janela ativa do PC. Ctrl+V usa a área de transferência do Windows.</footer>
 </div>
-<div id="pcMode" hidden>
+<div id="pcMode">
 <div class="combo"><output id="combo" aria-live="polite">Escolha uma tecla</output><button id="clearMods">Limpar</button></div>
-<div id="mods" class="row"></div>
-<div id="groups" class="row"></div>
-<div id="board"></div>
+<footer id="help"></footer>
 <div class="row" id="utility"><button id="side">Lado esq.</button><button id="only">Enviar só modificadores</button></div>
-<footer id="help">Toque em Ctrl, Shift e P para enviar Ctrl+Shift+P. Os modificadores valem para uma combinação.</footer>
+<div class="deck">
+<div id="groups" class="row" aria-label="Grupos de teclas"></div>
+<div id="mods" class="row"></div>
+<div id="board"></div>
+</div>
 </div>
 </section>
 </main>
-<dialog id="info"><h2 id="title">Sessão local</h2><p id="description"></p><button id="back">Voltar</button><button class="end" id="stop">Encerrar sessão</button></dialog>
+<dialog id="info"><h2 id="title">Sessão local</h2><p id="description"></p><button id="back">Voltar</button><button class="end" id="stop">Pausar controle</button></dialog>
 </body></html>

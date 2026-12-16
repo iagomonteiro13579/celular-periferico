@@ -21,6 +21,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -89,12 +90,13 @@ func certificate(ip net.IP) (tls.Certificate, string, error) {
 	if err != nil {
 		return tls.Certificate{}, "", err
 	}
-	c := &x509.Certificate{SerialNumber: serial, Subject: pkix.Name{CommonName: "Remote Teclado e Mouse local"}, IPAddresses: []net.IP{ip}, NotBefore: time.Now().Add(-5 * time.Minute), NotAfter: time.Now().Add(24 * time.Hour), KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
+	c := &x509.Certificate{SerialNumber: serial, Subject: pkix.Name{CommonName: "Remote Teclado e Mouse local"}, IPAddresses: []net.IP{ip}, NotBefore: time.Now().Add(-5 * time.Minute), NotAfter: time.Now().Add(365 * 24 * time.Hour), KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth}}
 	der, err := x509.CreateCertificate(rand.Reader, c, c, &k.PublicKey, k)
 	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: k}, fmt.Sprintf("%X", sha256.Sum256(der)), err
 }
 
 type hub struct {
+	device *deviceState
 	sync.Mutex
 	addr, local, admin, token, fingerprint, peer string
 	lan                                          *net.IPNet
@@ -138,12 +140,10 @@ func (h *hub) watch() {
 			if now.After(h.heldUntil) {
 				h.release()
 			}
-			expired := now.After(h.until)
-			h.Unlock()
-			if expired {
-				h.stop()
-				return
+			if h.device.Phone == "" && now.After(h.until) {
+				h.renew()
 			}
+			h.Unlock()
 		}
 	}
 }
@@ -174,7 +174,7 @@ func (h *hub) apply(e event) error {
 	if e.T == "up" {
 		h.heldUntil = time.Time{}
 	}
-	h.until = time.Now().Add(15 * time.Minute)
+
 	return nil
 }
 func write(c *websocket.Conn, msg string) error {
@@ -190,39 +190,25 @@ func (h *hub) socket(w http.ResponseWriter, r *http.Request, ip string) {
 	defer c.Close()
 	c.SetReadLimit(4096)
 	c.SetReadDeadline(time.Now().Add(5 * time.Second))
-	kind, b, err := c.ReadMessage()
-	if err != nil || kind != websocket.TextMessage {
+	if !h.authorize(c, ip) {
 		return
 	}
-	h.Lock()
-	if h.closed || h.conn != nil || time.Now().After(h.until) || !match(h.token, string(b)) {
-		h.Unlock()
-		write(c, "denied")
-		return
-	}
-	h.conn = c
-	h.peer = ip
-	h.token = secret()
-	h.until = time.Now().Add(15 * time.Minute)
-	next := h.token
-	h.Unlock()
 	defer func() {
 		h.Lock()
 		defer h.Unlock()
-		h.release()
-		h.conn = nil
-		if d := time.Now().Add(45 * time.Second); d.Before(h.until) {
-			h.until = d
+		if h.conn == c {
+			h.release()
+			h.conn = nil
 		}
 	}()
-	if write(c, "ok:"+next) != nil {
+	if write(c, "ok") != nil {
 		return
 	}
 	start := time.Now()
 	count := 0
 	for {
 		c.SetReadDeadline(time.Now().Add(12 * time.Second))
-		kind, b, err = c.ReadMessage()
+		kind, b, err := c.ReadMessage()
 		if err != nil || kind != websocket.TextMessage {
 			return
 		}
@@ -241,7 +227,6 @@ func (h *hub) socket(w http.ResponseWriter, r *http.Request, ip string) {
 			continue
 		}
 		if string(b) == "bye" {
-			h.stop()
 			return
 		}
 		var e event
@@ -251,7 +236,7 @@ func (h *hub) socket(w http.ResponseWriter, r *http.Request, ip string) {
 			return
 		}
 		h.Lock()
-		if h.closed || h.conn != c || time.Now().After(h.until) {
+		if h.closed || h.conn != c {
 			h.Unlock()
 			return
 		}
@@ -334,6 +319,14 @@ func (h *hub) panel(w http.ResponseWriter, r *http.Request) {
 		go h.stop()
 		return
 	}
+	if r.URL.Path == "/forget" {
+		if err := h.forget(); err != nil {
+			http.Error(w, "Falha ao salvar", 500)
+			return
+		}
+		w.WriteHeader(204)
+		return
+	}
 	if r.URL.Path != "/state" {
 		http.NotFound(w, r)
 		return
@@ -341,7 +334,7 @@ func (h *hub) panel(w http.ResponseWriter, r *http.Request) {
 	h.Lock()
 	defer h.Unlock()
 	s := map[string]any{"addr": h.addr, "peer": h.peer, "active": h.conn != nil, "hash": h.fingerprint, "seconds": max(0, int(time.Until(h.until).Seconds()))}
-	if h.peer == "" {
+	if h.device.Phone == "" {
 		png, err := qr.Encode("https://"+h.addr+"/#"+h.token, qr.Medium, 320)
 		if err != nil {
 			http.Error(w, "QR", 500)
@@ -361,7 +354,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	cert, hash, err := certificate(lan.IP)
+	dir := os.Getenv("LOCALAPPDATA")
+	if dir == "" {
+		return errors.New("perfil local indisponível")
+	}
+	device, cert, hash, err := loadDevice(filepath.Join(dir, "RemoteTecladoMouse", "pairing.dat"), lan.IP)
 	if err != nil {
 		return err
 	}
@@ -375,7 +372,7 @@ func run() error {
 		return err
 	}
 	defer local.Close()
-	h := &hub{lan: lan, addr: ln.Addr().String(), local: local.Addr().String(), admin: secret(), token: secret(), fingerprint: hash, deliver: inject, until: time.Now().Add(5 * time.Minute), done: make(chan struct{})}
+	h := &hub{device: device, lan: lan, addr: ln.Addr().String(), local: local.Addr().String(), admin: secret(), token: secret(), fingerprint: hash, deliver: inject, until: time.Now().Add(5 * time.Minute), done: make(chan struct{})}
 	defer h.stop()
 	s := server(h.mobile)
 	s.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}

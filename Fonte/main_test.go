@@ -1,10 +1,17 @@
 package main
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
-	"fmt"
+	"path/filepath"
+	"strings"
+
 	"github.com/gorilla/websocket"
 	"net"
 	"net/http"
@@ -39,7 +46,7 @@ func TestInput(t *testing.T) {
 func isolated(t *testing.T) (*hub, *tls.Config, chan winInput) {
 	t.Helper()
 	ip := net.IPv4(127, 0, 0, 1)
-	cert, hash, err := certificate(ip)
+	device, cert, hash, err := loadDevice(filepath.Join(t.TempDir(), "state"), ip)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +57,7 @@ func isolated(t *testing.T) (*hub, *tls.Config, chan winInput) {
 	roots := x509.NewCertPool()
 	roots.AddCert(root)
 	out := make(chan winInput, 1024)
-	h := &hub{lan: &net.IPNet{IP: ip, Mask: net.CIDRMask(32, 32)}, admin: secret(), token: secret(), fingerprint: hash, until: time.Now().Add(5 * time.Minute), done: make(chan struct{}), deliver: func(v []winInput) error {
+	h := &hub{device: device, lan: &net.IPNet{IP: ip, Mask: net.CIDRMask(32, 32)}, admin: secret(), token: secret(), fingerprint: hash, until: time.Now().Add(5 * time.Minute), done: make(chan struct{}), deliver: func(v []winInput) error {
 		for _, i := range v {
 			out <- i
 		}
@@ -75,14 +82,33 @@ func TestSession(t *testing.T) {
 		c.Close()
 		t.Fatal("origin")
 	}
-	dial := func(token string) (*websocket.Conn, string) {
+	phone, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	other, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	var replay proof
+	dial := func(k *ecdsa.PrivateKey, qr string, reuse bool) (*websocket.Conn, string) {
 		c, _, err := d.Dial(url, http.Header{"Origin": {"https://" + h.addr}})
 		if err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { c.Close() })
 		c.SetReadDeadline(time.Now().Add(4 * time.Second))
-		write(c, token)
+		_, msg, err := c.ReadMessage()
+		if err != nil {
+			t.Fatal(err)
+		}
+		hash := sha256.Sum256([]byte("Remote-v2:" + strings.TrimPrefix(string(msg), "challenge:")))
+		pub, _ := k.PublicKey.Bytes()
+		r, s, err := ecdsa.Sign(rand.Reader, k, hash[:])
+		if err != nil {
+			t.Fatal(err)
+		}
+		sig := make([]byte, 64)
+		r.FillBytes(sig[:32])
+		s.FillBytes(sig[32:])
+		if !reuse {
+			replay = proof{qr, base64.StdEncoding.EncodeToString(pub), base64.StdEncoding.EncodeToString(sig)}
+		}
+		c.WriteJSON(replay)
 		_, data, err := c.ReadMessage()
 		if err != nil {
 			t.Fatal(err)
@@ -90,16 +116,25 @@ func TestSession(t *testing.T) {
 		return c, string(data)
 	}
 	token := h.token
-	if _, v := dial(secret()); v != "denied" {
-		t.Fatal("bad token")
+	if _, v := dial(phone, secret(), false); v != "denied" {
+		t.Fatal("bad QR")
 	}
-	c, v := dial(token)
-	if len(v) != 35 {
-		t.Fatal("pair")
+	c, v := dial(phone, token, false)
+	if v != "ok" {
+		t.Fatal("pair", v)
 	}
-	if _, v2 := dial(v[3:]); v2 != "denied" {
-		t.Fatal("second client")
+	if _, v := dial(phone, "", true); v != "denied" {
+		t.Fatal("replay")
 	}
+	if _, v := dial(phone, "", false); v != "busy" {
+		t.Fatal("second tab")
+	}
+	if _, v := dial(other, token, false); v != "denied" {
+		t.Fatal("another phone")
+	}
+	h.Lock()
+	h.until = time.Now().Add(-time.Hour)
+	h.Unlock()
 	expect := func(i winInput) {
 		select {
 		case got := <-out:
@@ -119,18 +154,25 @@ func TestSession(t *testing.T) {
 	expect(mouse(2, 0, 0, 0))
 	c.Close()
 	expect(mouse(4, 0, 0, 0))
-	if _, v2 := dial(token); v2 != "denied" {
-		t.Fatal("replay")
+	h.Lock()
+	device, _, fingerprint, err := loadDevice(h.device.path, h.lan.IP)
+	if err != nil || fingerprint != h.fingerprint || device.Phone == "" || device.Phone != h.device.Phone {
+		h.Unlock()
+		t.Fatal("restart")
 	}
-	c2, v2 := dial(v[3:])
-	if len(v2) != 35 {
-		t.Fatal("resume")
+	h.device = device
+	h.Unlock()
+	if _, v := dial(phone, "", false); v != "ok" {
+		t.Fatal("reconnect")
 	}
-	write(c2, "bye")
-	select {
-	case <-h.done:
-	case <-time.After(2 * time.Second):
-		t.Fatal("stop")
+	if err := h.forget(); err != nil {
+		t.Fatal(err)
+	}
+	if _, v := dial(phone, "", false); v != "denied" {
+		t.Fatal("revoked")
+	}
+	if _, v := dial(other, h.token, false); v != "ok" {
+		t.Fatal("new phone")
 	}
 }
 func TestPanel(t *testing.T) {
@@ -150,12 +192,14 @@ func TestPanel(t *testing.T) {
 		t.Fatal("QR")
 	}
 	h.Lock()
+	old := h.token
 	h.until = time.Now().Add(-time.Minute)
 	h.Unlock()
-	select {
-	case <-h.done:
-	case <-time.After(2 * time.Second):
-		t.Fatal("expiry")
+	time.Sleep(250 * time.Millisecond)
+	h.Lock()
+	defer h.Unlock()
+	if h.closed || h.token == old {
+		t.Fatal("QR renewal")
 	}
 }
 
@@ -173,8 +217,7 @@ func TestBrowserFixture(t *testing.T) {
 	defer os.Remove(file)
 	for {
 		select {
-		case i := <-out:
-			fmt.Println(i)
+		case <-out:
 		case <-h.done:
 			return
 		case <-time.After(120 * time.Second):
