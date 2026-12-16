@@ -1,0 +1,9 @@
+*.exe
+*.zip
+*.log
+*.pem
+*.key
+*.pfx
+.env*
+Thumbs.db
+Desktop.ini

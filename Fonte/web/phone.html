@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#101313"><title>Remote Teclado e Mouse · Controle</title>
+<link rel="stylesheet" href="style.css"><script defer src="phone.js"></script>
+</head><body>
+<main class="remote">
+<header><strong><svg viewBox="0 0 32 32" class="logo"><path d="M2 17h6l5-12 6 22 5-13 2 3h4"/></svg>Remote Teclado e Mouse</strong>
+<button id="status" class="badge" aria-live="polite">Conectando</button></header>
+<div id="error" role="alert" hidden></div>
+<nav aria-label="Modo">
+<button id="padTab" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 15h20M12 15v5"/></svg>Touchpad</button>
+<button id="kbTab" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.2M9 9h.2M13 9h.2M17 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8"/></svg>Teclado</button>
+</nav>
+<section id="padMode">
+<div id="pad" aria-label="Área de toque">
+<i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+<div class="hint"><svg viewBox="0 0 54 54"><path d="M20 27V10a4 4 0 0 1 8 0v13-5a4 4 0 0 1 8 0v7-4a4 4 0 0 1 8 0v6-2a4 4 0 0 1 8 0v9c0 8-5 15-10 17H27L10 33c-3-5 1-10 6-7l4 3zM12 5a13 13 0 0 0-1 12M6 2a18 18 0 0 0-2 18"/></svg>
+<b>Deslize para mover</b><span>Toque para clicar</span><span>Use dois dedos para rolar</span></div>
+<div id="pointer" hidden></div>
+<svg id="mock" hidden viewBox="0 0 24 24"><path d="M4 3l16 12-8 1-4 6z"/></svg>
+<small id="gesture"></small>
+</div>
+<div class="clicks"><button id="left"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 10h14M12 2v8"/><path fill="currentColor" d="M6 9q0-6 5-6v6z"/></svg>Esquerdo</button>
+<button id="right"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 10h14M12 2v8"/><path fill="currentColor" d="M18 9q0-6-5-6v6z"/></svg>Direito</button></div>
+<label for="speed">Sensibilidade <output id="factor">1,5×</output></label>
+<input id="speed" type="range" min="0.5" max="3" step="0.1" value="1.5">
+<footer>Segure e deslize para arrastar.</footer>
+</section>
+<section id="kbMode" hidden>
+<div class="switch"><button id="native" aria-pressed="true">Celular</button><button id="pc" aria-pressed="false">Teclado completo</button></div>
+<div id="nativeMode">
+<label for="typing" id="caption">Digitação ao vivo</label>
+<textarea id="typing" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="enter"></textarea>
+<div class="keys">
+<button>Esc</button><button>Tab</button><button>Del</button><button data-k="Backspace" aria-label="Apagar">⌫</button>
+<button data-k="Left" aria-label="Esquerda">←</button><button data-k="Up" aria-label="Cima">↑</button><button data-k="Down" aria-label="Baixo">↓</button><button data-k="Right" aria-label="Direita">→</button>
+<button>Ctrl+Z</button><button>Ctrl+S</button><button class="enter" data-k="Enter">Enter ↵</button>
+<button>Ctrl+A</button><button>Ctrl+X</button><button>Ctrl+C</button><button>Ctrl+V</button>
+</div>
+<div class="symbols"></div>
+<footer>O texto vai para a janela ativa do PC. Ctrl+V usa a área de transferência do Windows.</footer>
+</div>
+<div id="pcMode" hidden>
+<div class="combo"><output id="combo" aria-live="polite">Escolha uma tecla</output><button id="clearMods">Limpar</button></div>
+<div id="mods" class="row"></div>
+<div id="groups" class="row"></div>
+<div id="board"></div>
+<div class="row" id="utility"><button id="side">Lado esq.</button><button id="only">Enviar só modificadores</button></div>
+<footer id="help">Toque em Ctrl, Shift e P para enviar Ctrl+Shift+P. Os modificadores valem para uma combinação.</footer>
+</div>
+</section>
+</main>
+<dialog id="info"><h2 id="title">Sessão local</h2><p id="description"></p><button id="back">Voltar</button><button class="end" id="stop">Encerrar sessão</button></dialog>
+</body></html>
