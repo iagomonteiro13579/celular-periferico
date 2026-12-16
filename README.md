@@ -2,17 +2,37 @@
 
 Controle pessoal para Windows x64 pela rede local. Um programa em Go abre o painel de pareamento no computador e entrega a interface do celular pelo próprio Wi-Fi. Não há serviço externo para operar o PC.
 
-## Uso
+## Android • versão 2.1
+
+1. Abra o receptor atualizado no Windows e instale Remote-Teclado-e-Mouse-2.1.0.apk no Android 9 ou posterior. Use uma rede privada de confiança.
+2. No painel do PC, clique em **Parear APK**. Abra o app e toque em **Ler QR do PC**. A câmera é usada apenas para esse código. O QR dura cinco minutos. Não o compartilhe.
+3. Feche a aba de controle no celular se ela estiver ativa. O app e o navegador podem ficar cadastrados ao mesmo tempo, com uma conexão ativa por vez. Para revogar, use **Esquecer APK** ou **Esquecer navegador** no painel.
+4. Depois, abra o app no mesmo Wi-Fi. A conexão é suspensa em segundo plano e retomada ao voltar. Deixe o receptor aberto. Ao mudar de rede no PC, reabra o receptor para ele selecionar o novo endereço.
+
+O app tenta o último IP e escuta anúncios locais em UDP 47832 enquanto estiver aberto. A descoberta não autoriza o acesso. O app verifica a chave pública do certificado TLS cadastrada no QR, além do IP no certificado, e o PC verifica a assinatura de um desafio. O WebView só carrega os arquivos empacotados. O servidor mantém sua chave TLS ao mudar de IP. Se o roteador bloquear anúncios, informe o endereço do painel em **Usar outro endereço IP**. Não há Firebase, nuvem de comandos ou controle fora da rede local.
+
+### Gestos e texto
+
+- **Pinça** sobre o touchpad envia Ctrl + roda do mouse. Separe os dedos para ampliar, aproxime para reduzir. O resultado depende do aplicativo em foco. Dois dedos na mesma direção rolam a página.
+- **Teclado → Revisar** abre um rascunho local editável. Selecione ou corrija qualquer trecho, depois toque em **Enviar ao PC**. A frase vai para a janela ativa, sem Enter adicional. As quebras de linha que você incluiu são enviadas como Enter. Restaure a última cópia com **Restaurar**. O rascunho é temporário e não sobrevive ao encerramento do app.
+- **Ao vivo** envia durante a digitação. Para alterações extensas prefira o rascunho, pois o campo não lê o conteúdo da janela do PC.
+- **Completo** dá acesso às seis abas de teclas físicas e modificadores.
+
+### Compilar o Android
+
+No PowerShell 7 do Windows, execute o script [Android/build.ps1](Android/build.ps1) com JDK 21, SDK Android 36.1 e build-tools 36.0.0. O script baixa dependências Maven com hashes SHA-256 verificados. Mantém a chave privada de assinatura e a senha protegida pela DPAPI em %LOCALAPPDATA%\RemoteTecladoMouse\AndroidSigning. Preserve esse diretório e o perfil do Windows para assinar atualizações. Nenhuma chave privada está no repositório. Veja [as licenças](Android/NOTICE.txt).
+
+## Uso pelo navegador
 
 1. Em uma rede privada de confiança, abra `RemoteTecladoMouse.exe` como usuário comum e mantenha a janela aberta.
 2. Leia o QR do painel em uma aba normal do Chrome. Salve a página nos favoritos após conectar. O código vale por cinco minutos e dá controle ao primeiro aparelho que o usar. Mantenha-o privado. Confira o endereço e a impressão digital SHA-256 do certificado local. Se não conseguir verificar, não prossiga.
 3. Use **Touchpad** para escolher a janela. Um toque clica, dois dedos rolam, segurar e mover arrasta.
-4. Em **Teclado**, escolha o teclado do celular ou **Teclado completo**. Para Ctrl+Shift+P, toque em Ctrl, Shift e P, nessa ordem. As teclas são liberadas ao fim da combinação.
+4. Em **Teclado**, escolha o teclado do celular ou **Completo**. Para Ctrl+Shift+P, toque em Ctrl, Shift e P, nessa ordem. As teclas são liberadas ao fim da combinação.
 5. Use **Encerrar sessão** no painel ou feche o console do programa. Para outra sessão, abra o executável de novo e use o favorito no mesmo navegador. O pareamento é mantido.
 
 ## Pareamento e teclado
 
-O receptor aceita uma aba de controle por vez e não encerra por inatividade. A chave privada do celular fica no IndexedDB do navegador. O PC mantém a chave pública e o certificado local com proteção DPAPI do usuário do Windows. O QR de primeiro uso muda a cada cinco minutos até parear. Se perder o celular, use **Esquecer celular** no painel do PC. Repita o pareamento se mudar o endereço do PC, apagar os dados do site ou trocar de navegador.
+O receptor aceita uma aba de controle por vez e não encerra por inatividade. A chave privada do celular fica no IndexedDB do navegador. O PC mantém a chave pública e o certificado local com proteção DPAPI do usuário do Windows. O QR de primeiro uso muda a cada cinco minutos até parear. Se perder o celular, use **Esquecer navegador** no painel do PC. Repita o pareamento se mudar o endereço do PC, apagar os dados do site ou trocar de navegador.
 
 Se a rede cair ou o Android suspender a aba, volte à página para retomar a conexão. Ao reiniciar o Windows, abra o atalho para deixar o receptor disponível novamente. O aplicativo não inicia sozinho.
 
@@ -40,4 +60,4 @@ go vet ./...
 go build -trimpath -ldflags="-s -w" -o ..\RemoteTecladoMouse.exe .
 ```
 
-O painel do computador usa uma porta local dinâmica. O controle do celular se conecta por HTTPS e WSS ao IPv4 privado do PC na porta TCP 47831. O QR e o certificado são criados em memória a cada inicialização.
+O painel do computador usa uma porta local dinâmica. O controle do celular se conecta por HTTPS e WSS ao IPv4 privado do PC na porta TCP 47831. Os códigos de pareamento são temporários. O certificado e a chave TLS ficam protegidos no perfil do Windows.

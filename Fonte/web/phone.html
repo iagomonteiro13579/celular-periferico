@@ -8,6 +8,21 @@
 <header><strong><svg viewBox="0 0 32 32" class="logo"><path d="M2 17h6l5-12 6 22 5-13 2 3h4"/></svg>Remote Teclado e Mouse</strong>
 <button id="status" class="badge" aria-live="polite">Conectando</button></header>
 <div id="error" role="alert" hidden></div>
+<section id="pairApp" hidden>
+<div id="intro">
+<svg viewBox="0 0 230 150" aria-hidden="true">
+<rect x="23" y="23" width="150" height="96" rx="11" fill="#1c2523" stroke="#758e7f"/>
+<path d="M23 101H173M98 119v13M73 133h50" stroke="#758e7f" stroke-width="3"/>
+<path d="M73 44h17v17H73zM101 44h17v17h-17zM73 72h17v17H73zM101 72h6v5h-6zM113 72h5v17h-5M101 85h5" stroke-width="4"/>
+<rect x="143" y="47" width="51" height="89" rx="10" fill="#101313" stroke-width="3"/>
+<path d="M156 82V74H164M175 74H182V82M182 94V102H175M164 102H156V94M153 88H185M164 128H174M186 18Q202 6 218 18M192 24Q202 16 212 24M199 30Q202 27 205 30" stroke-width="3"/>
+</svg>
+<small>PRIMEIRO ACESSO</small><h2>Conecte seu PC</h2>
+<p>Use o mesmo Wi-Fi nos dois aparelhos. No painel do Remote no Windows, clique em <b>Parear APK</b>.</p></div>
+<button class="enter" id="scan">Ler QR do PC</button>
+<p id="pairNote">Depois, basta abrir o app. A câmera é usada só para ler o código.</p>
+<details id="manual" hidden><summary>Usar outro endereço IP</summary><label for="ip">IPv4 exibido no painel</label><input id="ip" inputmode="decimal" autocomplete="off"><button id="changeIP">Conectar</button></details>
+</section>
 <nav aria-label="Modo">
 <button id="padTab" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 15h20M12 15v5"/></svg>Touchpad</button>
 <button id="kbTab" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.2M9 9h.2M13 9h.2M17 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8"/></svg>Teclado</button>
@@ -16,7 +31,7 @@
 <div id="pad" aria-label="Área de toque">
 <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
 <div class="hint"><svg viewBox="0 0 54 54"><path d="M20 27V10a4 4 0 0 1 8 0v13-5a4 4 0 0 1 8 0v7-4a4 4 0 0 1 8 0v6-2a4 4 0 0 1 8 0v9c0 8-5 15-10 17H27L10 33c-3-5 1-10 6-7l4 3zM12 5a13 13 0 0 0-1 12M6 2a18 18 0 0 0-2 18"/></svg>
-<b>Deslize para mover</b><span>Toque para clicar</span><span>Use dois dedos para rolar</span></div>
+<b>Deslize para mover</b><span>Toque para clicar</span><span>Use dois dedos para rolar</span><span>Faça uma pinça para ajustar o zoom</span></div>
 <div id="pointer" hidden></div>
 <svg id="mock" hidden viewBox="0 0 24 24"><path d="M4 3l16 12-8 1-4 6z"/></svg>
 <small id="gesture"></small>
@@ -28,9 +43,19 @@
 <footer>Segure e deslize para arrastar.</footer>
 </section>
 <section id="kbMode" hidden>
-<div class="switch"><button id="pc" aria-pressed="true">Teclado completo</button><button id="native" aria-pressed="false">Teclado do celular</button></div>
+<div class="switch"><button id="pc" aria-pressed="true">Completo</button><button id="native" aria-pressed="false">Ao vivo</button><button id="review" aria-pressed="false">Revisar</button></div>
+<section id="draftMode" hidden>
+<label for="draft">Rascunho no celular <output id="length">0 / 2048</output></label>
+<textarea id="draft" rows="5" maxlength="2048" placeholder="Toque aqui para escrever ou colar…" autocomplete="off" autocapitalize="off" spellcheck="true" enterkeyhint="enter"></textarea>
+<div class="row" id="editKeys">
+<button id="prior" aria-label="Mover cursor à esquerda">←</button><button id="next" aria-label="Mover cursor à direita">→</button>
+<button id="erase" aria-label="Apagar no rascunho">⌫</button><button id="selectDraft">Tudo</button>
+</div>
+<div class="row" id="draftActions"><button id="clearDraft">Limpar</button><button class="enter" disabled id="sendDraft">Enviar ao PC</button></div>
+<footer id="draftTip" aria-live="polite">Toque entre as letras para corrigir. Só o botão Enviar ao PC envia o texto para a janela ativa.</footer>
+</section>
 <div id="nativeMode" hidden>
-<label for="typing" id="caption">Digitação ao vivo</label>
+<label for="typing" id="caption">Digitação ao vivo · teclado do celular</label>
 <textarea id="typing" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="enter"></textarea>
 <div class="keys">
 <button>Esc</button><button>Tab</button><button>Del</button><button data-k="Backspace" aria-label="Apagar">⌫</button>
@@ -53,5 +78,5 @@
 </div>
 </section>
 </main>
-<dialog id="info"><h2 id="title">Sessão local</h2><p id="description"></p><button id="back">Voltar</button><button class="end" id="stop">Pausar controle</button></dialog>
+<dialog id="info"><h2 id="title">Sessão local</h2><p id="description"></p><button id="back">Voltar</button><button id="resume" hidden>Reconectar</button><button class="end" id="stop">Pausar controle</button></dialog>
 </body></html>

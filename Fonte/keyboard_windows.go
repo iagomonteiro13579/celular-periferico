@@ -28,7 +28,9 @@ func scan(code uint16) winInput {
 	}
 	return key(0, code&255, flags)
 }
-var mediaKeys = map[string]uint16{"Mute":0xad,"VolumeDown":0xae,"VolumeUp":0xaf,"Next":0xb0,"Previous":0xb1,"StopMedia":0xb2,"PlayPause":0xb3}
+
+var mediaKeys = map[string]uint16{"Mute": 0xad, "VolumeDown": 0xae, "VolumeUp": 0xaf, "Next": 0xb0, "Previous": 0xb1, "StopMedia": 0xb2, "PlayPause": 0xb3}
+
 func chord(name string, mods []string) ([]winInput, error) {
 	if len(mods) > 5 {
 		return nil, invalid
@@ -55,8 +57,8 @@ func chord(name string, mods []string) ([]winInput, error) {
 	case "NumLock":
 		batch = append(batch, key(0x90, 69, 1))
 	default:
-		if vk,ok:=mediaKeys[name];ok{
-			batch=append(batch,key(vk,0,1))
+		if vk, ok := mediaKeys[name]; ok {
+			batch = append(batch, key(vk, 0, 1))
 			break
 		}
 		code, ok := scanCodes[name]

@@ -85,6 +85,7 @@ func TestSession(t *testing.T) {
 	phone, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	other, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	var replay proof
+	asApp := false
 	dial := func(k *ecdsa.PrivateKey, qr string, reuse bool) (*websocket.Conn, string) {
 		c, _, err := d.Dial(url, http.Header{"Origin": {"https://" + h.addr}})
 		if err != nil {
@@ -106,7 +107,7 @@ func TestSession(t *testing.T) {
 		r.FillBytes(sig[:32])
 		s.FillBytes(sig[32:])
 		if !reuse {
-			replay = proof{qr, base64.StdEncoding.EncodeToString(pub), base64.StdEncoding.EncodeToString(sig)}
+			replay = proof{QR: qr, Public: base64.StdEncoding.EncodeToString(pub), Signature: base64.StdEncoding.EncodeToString(sig), App: asApp}
 		}
 		c.WriteJSON(replay)
 		_, data, err := c.ReadMessage()
@@ -173,6 +174,39 @@ func TestSession(t *testing.T) {
 	}
 	if _, v := dial(other, h.token, false); v != "ok" {
 		t.Fatal("new phone")
+	}
+	h.Lock()
+	h.disconnect()
+	h.appToken = secret()
+	h.appUntil = time.Now().Add(time.Minute)
+	qr := h.appToken
+	h.Unlock()
+	asApp = true
+	if _, v := dial(phone, "", false); v != "denied" {
+		t.Fatal("no app token")
+	}
+	if _, v := dial(phone, qr, false); v != "ok" {
+		t.Fatal("app pair")
+	}
+	h.Lock()
+	h.disconnect()
+	pin := h.pin()
+	st, _, _, err := loadDevice(h.device.path, net.IPv4(192, 168, 2, 7))
+	if err != nil {
+		h.Unlock()
+		t.Fatal(err)
+	}
+	h.device = st
+	if h.pin() != pin || h.device.App == "" || h.device.Phone == "" {
+		h.Unlock()
+		t.Fatal("lost app or pin")
+	}
+	h.Unlock()
+	if _, v := dial(phone, "", false); v != "ok" {
+		t.Fatal("app resume")
+	}
+	if _, v := dial(other, qr, false); v != "denied" {
+		t.Fatal("app replay")
 	}
 }
 func TestPanel(t *testing.T) {

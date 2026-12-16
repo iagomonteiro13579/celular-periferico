@@ -86,6 +86,9 @@ func certificate(ip net.IP) (tls.Certificate, string, error) {
 	if err != nil {
 		return tls.Certificate{}, "", err
 	}
+	return issue(ip, k)
+}
+func issue(ip net.IP, k *ecdsa.PrivateKey) (tls.Certificate, string, error) {
 	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 126))
 	if err != nil {
 		return tls.Certificate{}, "", err
@@ -96,7 +99,11 @@ func certificate(ip net.IP) (tls.Certificate, string, error) {
 }
 
 type hub struct {
-	device *deviceState
+	appToken string
+	appUntil time.Time
+	webUntil time.Time
+	android  bool
+	device   *deviceState
 	sync.Mutex
 	addr, local, admin, token, fingerprint, peer string
 	lan                                          *net.IPNet
@@ -199,6 +206,7 @@ func (h *hub) socket(w http.ResponseWriter, r *http.Request, ip string) {
 		if h.conn == c {
 			h.release()
 			h.conn = nil
+			h.android = false
 		}
 	}()
 	if write(c, "ok") != nil {
@@ -327,6 +335,33 @@ func (h *hub) panel(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(204)
 		return
 	}
+	if r.URL.Path == "/android" || r.URL.Path == "/revoke-app" || r.URL.Path == "/web" {
+		h.Lock()
+		defer h.Unlock()
+		if r.URL.Path == "/web" {
+			h.renew()
+			h.webUntil = h.until
+			h.appToken = ""
+		} else if r.URL.Path == "/android" {
+			if h.device.App != "" {
+				http.Error(w, "Já vinculado", 409)
+				return
+			}
+			h.appToken = secret()
+			h.appUntil = time.Now().Add(5 * time.Minute)
+		} else {
+			if err := h.device.saveApp(""); err != nil {
+				http.Error(w, "Falha ao salvar", 500)
+				return
+			}
+			h.appToken = ""
+			if h.android {
+				h.disconnect()
+			}
+		}
+		w.WriteHeader(204)
+		return
+	}
 	if r.URL.Path != "/state" {
 		http.NotFound(w, r)
 		return
@@ -334,7 +369,19 @@ func (h *hub) panel(w http.ResponseWriter, r *http.Request) {
 	h.Lock()
 	defer h.Unlock()
 	s := map[string]any{"addr": h.addr, "peer": h.peer, "active": h.conn != nil, "hash": h.fingerprint, "seconds": max(0, int(time.Until(h.until).Seconds()))}
-	if h.device.Phone == "" {
+	s["app"] = h.device.App != ""
+	s["web"] = h.device.Phone != ""
+	s["usingApp"] = h.android
+	if h.appToken != "" && time.Now().Before(h.appUntil) {
+		png, err := qr.Encode(h.appURL(), qr.Medium, -5)
+		if err != nil {
+			http.Error(w, "QR", 500)
+			return
+		}
+		s["qr"] = "data:image/png;base64," + base64.StdEncoding.EncodeToString(png)
+		s["appQR"] = true
+		s["seconds"] = int(time.Until(h.appUntil).Seconds())
+	} else if h.device.Phone == "" && (h.device.App == "" || time.Now().Before(h.webUntil)) {
 		png, err := qr.Encode("https://"+h.addr+"/#"+h.token, qr.Medium, 320)
 		if err != nil {
 			http.Error(w, "QR", 500)
@@ -383,6 +430,7 @@ func run() error {
 	go func() { failures <- s.Serve(tls.NewListener(ln, s.TLSConfig)) }()
 	go func() { failures <- p.Serve(local) }()
 	go h.watch()
+	go h.announce()
 	interrupts := make(chan os.Signal, 1)
 	signal.Notify(interrupts, os.Interrupt)
 	defer signal.Stop(interrupts)

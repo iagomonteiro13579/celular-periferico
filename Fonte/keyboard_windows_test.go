@@ -2,6 +2,20 @@ package main
 
 import "testing"
 
+func TestZoom(t *testing.T) {
+	for _, delta := range []int{-3, -1, 1, 3} {
+		b, err := (event{T: "zoom", Y: delta}).inputs()
+		if err != nil || len(b) != 3 || b[0] != key(17, 0, 0) || b[1] != mouse(0x800, 0, 0, delta*120) || b[2] != key(17, 0, 2) {
+			t.Fatal(b, err)
+		}
+	}
+	for _, delta := range []int{0, 4, -4} {
+		if _, err := (event{T: "zoom", Y: delta}).inputs(); err == nil {
+			t.Fatal(delta)
+		}
+	}
+}
+
 func TestKeyboard(t *testing.T) {
 	for id := range scanCodes {
 		b, err := chord(id, []string{"Ctrl", "Shift"})

@@ -1,8 +1,11 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const demo = location.protocol === 'file:';
+const app=location.origin==='https://remote.invalid' && !!window.RemoteNative;
 let token = location.hash.slice(1), ws, ready = demo, retry, lastSeen, ended = false;
-if (!demo) history.replaceState(null,'','/');
+let appPaused=false,socketIndex=0;
+if(app)token=RemoteNative.initial();
+if (!demo && !app) history.replaceState(null,'','/');
 const pad = $('pad'), box = $('typing'), statusButton = $('status');
 function state(label, msg='') {
   statusButton.textContent = label;
@@ -10,6 +13,13 @@ function state(label, msg='') {
   $('error').hidden = !msg;
   $('error').textContent = msg;
   box.disabled = !ready;
+  $('sendDraft').disabled=!ready || !$('draft').value;
+  if(app){
+    const known=!!RemoteNative.address();
+    $('pairApp').hidden=ready;
+    $('manual').hidden=!known;
+    $('intro').hidden=known;
+  }
 }
 function fail(msg) {
   ended = true; ready = false; clearTimeout(retry);
@@ -51,13 +61,47 @@ async function prove(nonce){
   const publicKey=await crypto.subtle.exportKey('raw',keys.publicKey);
   const data=new TextEncoder().encode('Remote-v2:'+nonce);
   const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,data);
-  return JSON.stringify({qr:token,public:base64(publicKey),signature:base64(signature)});
+  return JSON.stringify({qr:token,public:base64(publicKey),signature:base64(signature),app});
+}
+class LocalSocket {
+  constructor(){
+    this.id=++socketIndex;this.readyState=0;this.bufferedAmount=0;
+    RemoteNative.start(this.id);
+  }
+  send(message){RemoteNative.write(this.id,message)}
+  close(){
+    if(this.readyState===3)return;
+    this.readyState=3;RemoteNative.close(this.id);
+    queueMicrotask(()=>this.onclose?.({code:1000}));
+  }
+}
+if(app){
+  window.remoteEvent=(id,kind,data,code)=>{
+    if(!ws || ws.id!==id || ws.readyState===3)return;
+    if(kind==='open')ws.readyState=1;
+    if(kind==='message')ws.onmessage({data});
+    if(kind==='close'){ws.readyState=3;ws.onclose({code})}
+  };
+  window.remotePause=()=>{
+    appPaused=true;clearTimeout(retry);clearPad();clearMods();resetText();
+    ready=false;ws?.close();ws=null;
+  };
+  window.remoteResume=()=>{appPaused=false;refresh()};
+  window.remoteRetry=()=>{
+    if(ready)return;
+    ended=false;delay=500;ws?.close();ws=null;connect();
+  };
+  $('scan').onclick=()=>RemoteNative.scanQR();
+  $('manual').ontoggle=()=>{if($('manual').open)$('ip').value=RemoteNative.address()};
+  $('changeIP').onclick=()=>RemoteNative.changeAddress($('ip').value.trim());
+  $('resume').onclick=()=>{$('info').close();window.remoteRetry()};
 }
 function connect() {
-  if (ended || demo || document.hidden || (ws && ws.readyState<2)) return;
+  if (ended || demo || appPaused || document.hidden || (ws && ws.readyState<2)) return;
+  if(app && !RemoteNative.address()){state('Parear');return}
   clearTimeout(retry);
   state('Conectando…');
-  const c=ws=new WebSocket('wss://'+location.host+'/socket');
+  const c=ws=app?new LocalSocket():new WebSocket('wss://'+location.host+'/socket');
   const timeout=setTimeout(()=>c.close(),8500);
   let busy=false;
   c.onmessage=async({data})=>{
@@ -67,10 +111,10 @@ function connect() {
       try{
         const proof=await prove(data.slice(10));
         if(c===ws && c.readyState===1)c.send(proof);
-      }catch{fail('Não foi possível salvar a chave. Use uma aba normal do Chrome, com dados de sites permitidos.')}
+      }catch{fail(app?'Falha ao salvar a chave. Atualize o Android System WebView.':'Não foi possível salvar a chave. Use uma aba normal do Chrome, com dados de sites permitidos.')}
     }else if(data==='ok'){
       clearTimeout(timeout);token='';ready=true;delay=500;state('Conectado');
-    }else if(data==='denied')fail('Este navegador não está pareado. Leia o QR do PC ou use “Esquecer celular” no painel para trocar de navegador.');
+    }else if(data==='denied')fail(app?'No PC, use Parear APK para ler um novo QR. Se necessário, clique em Esquecer APK primeiro.':'Este navegador não está pareado. Leia o QR do PC ou use “Esquecer navegador” no painel para trocar de navegador.');
     else if(data==='storage')fail('O PC não conseguiu salvar o pareamento. Confira a pasta de dados do usuário.');
     else if(data==='busy'){busy=true;delay=2500}
     else if(data==='blocked')state('Conectado','O Windows recusou a entrada. Confira a janela em foco.');
@@ -80,7 +124,7 @@ function connect() {
     if(c!==ws || ended)return;
     ready=false;clearPad();resetText();clearMods();
     if(event.code===4003)return fail('O PC esqueceu este celular. Para parear novamente, leia o novo QR.');
-    state(busy?'Em outra aba':'Reconectando…',busy?'Feche a outra aba do controle para usar esta.':'Aguardando o PC e o Wi-Fi. A conexão volta automaticamente.');
+    state(busy?'Em uso':'Reconectando…',busy?'Feche a outra aba ou o app que está usando o controle.':'Aguardando o PC e o Wi-Fi. A conexão volta automaticamente.');
     clearTimeout(retry);retry=setTimeout(connect,delay);
     delay=Math.min(8000,Math.round(delay*1.6));
   };
@@ -112,19 +156,24 @@ statusButton.onclick = () => {
   $('title').textContent = demo?'Simulação local':'Sessão local';
   $('description').textContent = demo?'O cursor verde e a área de texto simulam o uso. Esta página não controla o PC.':'Salve a página nos favoritos. Para trocar de celular, use “Esquecer celular” no painel do PC.';
   $('stop').hidden = demo || !ready;
+  if(app){
+    $('description').textContent='A conexão volta quando você abre o app na mesma rede. Para revogar o acesso, use Esquecer APK no computador.';
+    $('resume').hidden=ready;
+  }
   $('info').showModal();
 };
 $('back').onclick = ()=>$('info').close();
 $('stop').onclick = () => {
   if(ws?.readyState===1) ws.send('bye');
-  $('info').close(); fail('Controle pausado. Recarregue esta página para reconectar.');
+  $('info').close(); fail(app?'Controle pausado. Toque em Desconectado para retomar.':'Controle pausado. Recarregue esta página para reconectar.');
 };
 function mode(kb) {
   clearPad(); $('padMode').hidden = kb; $('kbMode').hidden = !kb;
   $('kbTab').setAttribute('aria-pressed',kb);
   $('padTab').setAttribute('aria-pressed',!kb);
   clearMods();
-  if(kb && !$('nativeMode').hidden) box.focus(); else {box.blur();resetText()}
+  if(kb && !$('draftMode').hidden)$('draft').focus();
+  else if(kb && !$('nativeMode').hidden) box.focus(); else {box.blur();resetText()}
 }
 $('kbTab').onclick = ()=>mode(true);
 $('padTab').onclick = ()=>mode(false);
@@ -132,8 +181,34 @@ $('speed').oninput = ()=> $('factor').textContent = Number($('speed').value).toF
 
 let tx=0, ty=0, scroll=0, frame=0, holdTimer, drag=false, multi=false, moved=false, started, clickTime;
 const fingers = new Map();
+let pair=null;
+function samplePair() {
+  const [a,b]=fingers.values();
+  return {y:(a.y+b.y)/2,span:Math.hypot(a.x-b.x,a.y-b.y)};
+}
+// Sample both pointers once per frame so the first pointer event of a
+// parallel two-finger swipe doesn't accidentally start a pinch.
+function flushPair(){
+  if(!pair || fingers.size!==2)return;
+  const now=samplePair();
+  const ds=now.span-pair.span,dy=now.y-pair.y;
+  if(!pair.mode){
+    if(Math.abs(ds)>13 && Math.abs(ds)>1.35*Math.abs(dy))pair.mode='zoom';
+    else if(Math.abs(dy)>10 && Math.abs(dy)>0.65*Math.abs(ds))pair.mode='scroll';
+    else return;
+  }
+  moved=true;
+  if(pair.mode==='scroll'){scroll+=dy;pair.y=now.y;return}
+  const step=Math.trunc(ds/24);
+  if(step){
+    const y=Math.min(3,Math.max(-3,step));
+    pair.span+=step*24;
+    if(send({t:'zoom',y}))show(y>0?'Ampliar +':'Reduzir −');
+  }
+}
 function flush() {
   cancelAnimationFrame(frame); frame=0;
+  flushPair();
   const x=Math.trunc(tx), y=Math.trunc(ty);
   tx-=x; ty-=y;
   const limit = n=>Math.min(600,Math.max(-600,n));
@@ -159,6 +234,7 @@ function beginDrag() {
 }
 setInterval(()=>{if(drag)send({t:'hold'})},350);
 function clearPad() {
+  pair=null;
   clearTimeout(holdTimer);cancelAnimationFrame(frame);frame=tx=ty=scroll=0;
   if(drag)send({t:'up'});
   fingers.clear();drag=multi=moved=false;
@@ -180,6 +256,8 @@ pad.onpointerdown=e=>{
     holdTimer=setTimeout(beginDrag,450);
   } else {
     multi=true;clearTimeout(holdTimer);flush();$('pointer').hidden=true;
+    pair=fingers.size===2?samplePair():null;
+    if(fingers.size>2)moved=true;
     if(drag){send({t:'up'});drag=false;$('left').classList.remove('pressed')}
   }
 };
@@ -189,7 +267,7 @@ pad.onpointermove=e=>{
   p.x=e.clientX;p.y=e.clientY;
   if(Math.hypot(p.x-p.x0,p.y-p.y0)>5) {moved=true;clearTimeout(holdTimer)}
   if(multi) {
-    if(fingers.size===2) scroll+=dy/2;
+    if(!pair)return;
   } else {
     point(e);
     if(!moved && !drag)return;
@@ -199,8 +277,9 @@ pad.onpointermove=e=>{
   if(!frame)frame=requestAnimationFrame(flush);
 };
 pad.onpointerup=e=>{
-  if(!fingers.delete(e.pointerId))return;
+  if(!fingers.has(e.pointerId))return;
   flush();
+  fingers.delete(e.pointerId);pair=null;
   if(!fingers.size) {
     if(!drag && !moved && performance.now()-started<420)click(multi?'right':'left');
     clearPad();
@@ -233,7 +312,10 @@ function commit() {
   if(!text(b.slice(i).join('')))return;
   last=v;
   if(v.endsWith('\n') || b.length>100)resetText();
-  else {box.value=prefix+v;box.setSelectionRange(box.value.length,box.value.length)}
+  else if(!box.value.startsWith(prefix)){
+    const a=box.selectionStart,b=box.selectionEnd;
+    box.value=prefix+v;box.setSelectionRange(a+1,b+1);
+  }
 }
 box.addEventListener('compositionstart',()=>{composing=true});
 box.addEventListener('compositionend',()=>{composing=false;queueMicrotask(commit)});
@@ -420,12 +502,63 @@ $('clearMods').onclick=clearMods;
 function pcMode(pc){
  try{localStorage.setItem('keyboard',pc?'pc':'phone')}catch{}
  box.blur();resetText();clearMods();
+  $('draftMode').hidden=true;$('review').setAttribute('aria-pressed',false);
  $('nativeMode').hidden=pc;$('pcMode').hidden=!pc;
  $('native').setAttribute('aria-pressed',!pc);$('pc').setAttribute('aria-pressed',pc);
  if(!pc)box.focus();
 }
 $('pc').onclick=()=>pcMode(true);
 $('native').onclick=()=>pcMode(false);
+const draft=$('draft');
+let cleared='';
+function reviewMode(){
+  box.blur();resetText();clearMods();
+  $('nativeMode').hidden=$('pcMode').hidden=true;
+  $('draftMode').hidden=false;
+  for(const name of ['pc','native','review'])$(name).setAttribute('aria-pressed',name==='review');
+  try{localStorage.setItem('keyboard','review')}catch{}
+  if(!$('kbMode').hidden)draft.focus();
+}
+$('review').onclick=reviewMode;
+function updateDraft(message){
+  $('length').textContent=draft.value.length+' / 2048';
+  $('sendDraft').disabled=!ready || !draft.value;
+  $('clearDraft').textContent=cleared && !draft.value?'Restaurar':'Limpar';
+  $('draftTip').textContent=message||'Toque entre as letras para corrigir. Só o botão Enviar ao PC envia o texto para a janela ativa.';
+}
+draft.oninput=()=>{cleared='';updateDraft()};
+const splitter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('pt-BR',{granularity:'grapheme'}):null;
+function editDraft(key){
+  const value=draft.value,a=draft.selectionStart,b=draft.selectionEnd;
+  const stops=[0];let pos=0;
+  for(const part of (splitter?splitter.segment(value):Array.from(value))){
+    pos+=(part.segment??part).length;stops.push(pos);
+  }
+  const prev=stops.filter(n=>n<a).pop()??0, next=stops.find(n=>n>b)??value.length;
+  draft.focus({preventScroll:true});
+  if(key==='selectDraft')draft.select();
+  else if(key==='erase'){
+    draft.setRangeText('',a===b?prev:a,b,'end');updateDraft();
+  }else{
+    const cursor=key==='prior'?(a===b?prev:a):(a===b?next:b);
+    draft.setSelectionRange(cursor,cursor);
+  }
+}
+for(const key of ['prior','next','erase','selectDraft']){
+  $(key).onmousedown=e=>e.preventDefault();
+  $(key).onclick=()=>editDraft(key);
+}
+$('clearDraft').onclick=()=>{
+  if(draft.value){cleared=draft.value;draft.value=''}
+  else {draft.value=cleared;cleared=''}
+  updateDraft();draft.focus();
+};
+$('sendDraft').onclick=()=>{
+  if(!ready || !draft.value)return;
+  if(!text(draft.value)){updateDraft('Conexão interrompida. Confira o PC antes de reenviar.');return}
+  cleared=draft.value;draft.value='';
+  updateDraft(demo?'Simulação · '+cleared.slice(-54):'Texto enviado. Use Restaurar se quiser editar uma cópia.');
+};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMods()});
 renderMods();renderBoard();
-try{if(localStorage.getItem('keyboard')==='phone')pcMode(false)}catch{}
+try{const pref=localStorage.getItem('keyboard');if(pref==='phone')pcMode(false);if(pref==='review')reviewMode()}catch{}

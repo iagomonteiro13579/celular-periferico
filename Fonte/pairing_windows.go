@@ -25,6 +25,7 @@ import (
 type deviceState struct {
 	Cert, Key []byte
 	Phone     string
+	App       string
 	path      string
 }
 
@@ -45,6 +46,15 @@ func seal(data []byte, decrypt bool) ([]byte, error) {
 	}
 	defer windows.LocalFree(windows.Handle(unsafe.Pointer(out.Data)))
 	return append([]byte(nil), unsafe.Slice(out.Data, out.Size)...), nil
+}
+func (d *deviceState) saveApp(app string) error {
+	next := *d
+	next.App = app
+	if err := next.save(d.Phone); err != nil {
+		return err
+	}
+	d.App = app
+	return nil
 }
 func (d *deviceState) save(phone string) error {
 	next := *d
@@ -93,6 +103,14 @@ func loadDevice(path string, ip net.IP) (*deviceState, tls.Certificate, string, 
 		if e == nil && k == nil && root.VerifyHostname(ip.String()) == nil && time.Until(root.NotAfter) > 24*time.Hour && key.PublicKey.Equal(root.PublicKey) {
 			return d, tls.Certificate{Certificate: [][]byte{d.Cert}, PrivateKey: key}, fmt.Sprintf("%X", sha256.Sum256(d.Cert)), nil
 		}
+		if k == nil {
+			cert, hash, err := issue(ip, key)
+			if err != nil {
+				return nil, tls.Certificate{}, "", err
+			}
+			d.Cert = cert.Certificate[0]
+			return d, cert, hash, d.save(d.Phone)
+		}
 	} else if !os.IsNotExist(err) {
 		return nil, tls.Certificate{}, "", err
 	}
@@ -108,7 +126,10 @@ func loadDevice(path string, ip net.IP) (*deviceState, tls.Certificate, string, 
 	return d, cert, hash, err
 }
 
-type proof struct{ QR, Public, Signature string }
+type proof struct {
+	QR, Public, Signature string
+	App                   bool
+}
 
 func validProof(p proof, nonce string) bool {
 	raw, err := base64.StdEncoding.DecodeString(p.Public)
@@ -146,7 +167,22 @@ func (h *hub) authorize(c *websocket.Conn, ip string) bool {
 	if h.closed {
 		return false
 	}
-	if h.device.Phone == "" {
+	if p.App {
+		if h.device.App == "" {
+			if time.Now().After(h.appUntil) || !match(h.appToken, p.QR) {
+				write(c, "denied")
+				return false
+			}
+			if err := h.device.saveApp(p.Public); err != nil {
+				write(c, "storage")
+				return false
+			}
+			h.appToken = ""
+		} else if !match(h.device.App, p.Public) {
+			write(c, "denied")
+			return false
+		}
+	} else if h.device.Phone == "" {
 		if time.Now().After(h.until) || !match(h.token, p.QR) {
 			write(c, "denied")
 			return false
@@ -165,6 +201,7 @@ func (h *hub) authorize(c *websocket.Conn, ip string) bool {
 		return false
 	}
 	h.conn = c
+	h.android = p.App
 	h.peer = ip
 	return true
 }
@@ -174,6 +211,13 @@ func (h *hub) forget() error {
 	if err := h.device.save(""); err != nil {
 		return err
 	}
+	if !h.android {
+		h.disconnect()
+	}
+	h.renew()
+	return nil
+}
+func (h *hub) disconnect() {
 	h.release()
 	if h.conn != nil {
 		h.conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(4003, "forgotten"), time.Now().Add(300*time.Millisecond))
@@ -181,6 +225,5 @@ func (h *hub) forget() error {
 		h.conn = nil
 	}
 	h.peer = ""
-	h.renew()
-	return nil
+	h.android = false
 }

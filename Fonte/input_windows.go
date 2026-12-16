@@ -63,6 +63,11 @@ func (e event) inputs() ([]winInput, error) {
 			return nil, invalid
 		}
 		return []winInput{mouse(0x800, 0, 0, 120*e.Y)}, nil
+	case "zoom":
+		if e.Y < -3 || e.Y > 3 || e.Y == 0 {
+			return nil, invalid
+		}
+		return []winInput{key(17, 0, 0), mouse(0x800, 0, 0, 120*e.Y), key(17, 0, 2)}, nil
 	case "click":
 		if e.V == "left" {
 			return []winInput{mouse(2, 0, 0, 0), mouse(4, 0, 0, 0)}, nil

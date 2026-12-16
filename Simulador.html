@@ -112,6 +112,34 @@ button:disabled{opacity:.47}
 #board[data-group="Mídia"] button{font-size:clamp(12px,3.6vw,16px)}
 #board button:active{filter:brightness(1.6);transform:translateY(1px)}
 #forget{width:100%;margin-top:16px}
+.pairActions{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+#app{color:#111d0e;background:var(--green)}
+#pairApp{padding:16px;background:var(--layer);border-radius:18px}
+#pairApp h2{font-size:1.5rem}
+#pairApp p{line-height:1.5;color:var(--sub);margin:10px 0 18px}
+#pairApp button,#pairApp input{width:100%}
+#pairApp details{margin-top:14px;padding-top:12px}
+#pairApp label{margin-top:12px}
+#pairApp input{margin:8px 0;padding:10px;border-radius:10px;background:var(--base);border:1px solid var(--edge)}
+.remote:has(#intro:not([hidden])):has(#pairApp:not([hidden])) :is(nav,#padMode,#kbMode){display:none}
+#pairApp:has(#intro:not([hidden])){margin:auto 0;text-align:center;background:none;padding:12px}
+#intro svg{width:75%;height:clamp(100px,25dvh,225px);color:var(--green);display:block;margin:0 auto 24px}
+#intro small{font-size:.72rem;letter-spacing:.16em;color:var(--green);font-weight:650}
+#intro h2{font-size:clamp(27px,8.8vw,39px);letter-spacing:-.04em;margin:9px auto 12px}
+#intro p{margin:0 auto 26px;max-width:33ch;line-height:1.52}
+#intro b{color:var(--txt)}
+#pairApp #scan{background:var(--green);color:#1c2717;font-size:1rem;min-height:54px}
+#pairApp #pairNote{font-size:.82rem;line-height:1.5;text-align:center;max-width:35ch;margin:16px auto}
+#pairApp:has(#intro[hidden]) #pairNote{display:none}
+#draft{height:clamp(89px,23dvh,230px);line-height:1.4;resize:vertical;overflow:auto}
+#draftMode label{padding:6px 0}
+#draftMode output{font-size:.78rem}
+#draftActions{margin-top:9px}
+#sendDraft{flex:2}
+#editKeys button{font-size:1.24rem}
+#editKeys #selectDraft{font-size:.92rem}
+#draftTip{margin:12px 5px;overflow-wrap:anywhere}
+@media(max-height:500px){#draftMode label{padding:0}#draftActions{margin-top:4px}#editKeys button,#draftActions button{min-height:38px}#draft{height:76px}}
 @media(max-height:740px){#pcMode footer{font-size:.77rem;margin:0 5px 6px}#utility{margin-bottom:6px}.switch{margin-bottom:1px}#mods button,#groups button{min-height:37px}}
 @media(max-height:660px){#pcMode footer{display:none}.remote:has(#pcMode:not([hidden])){gap:5px;padding-top:3px}#utility button{min-height:32px}#board{gap:4px}}
 @media(max-width:360px){#board .row{gap:3px}#board [data-hint]::after{font-size:9px;right:3px}#board button{font-size:13px}.row button{font-size:.74rem}}
@@ -136,6 +164,21 @@ button:disabled{opacity:.47}
 <header><strong><svg viewBox="0 0 32 32" class="logo"><path d="M2 17h6l5-12 6 22 5-13 2 3h4"/></svg>Remote Teclado e Mouse</strong>
 <button id="status" class="badge" aria-live="polite">Conectando</button></header>
 <div id="error" role="alert" hidden></div>
+<section id="pairApp" hidden>
+<div id="intro">
+<svg viewBox="0 0 230 150" aria-hidden="true">
+<rect x="23" y="23" width="150" height="96" rx="11" fill="#1c2523" stroke="#758e7f"/>
+<path d="M23 101H173M98 119v13M73 133h50" stroke="#758e7f" stroke-width="3"/>
+<path d="M73 44h17v17H73zM101 44h17v17h-17zM73 72h17v17H73zM101 72h6v5h-6zM113 72h5v17h-5M101 85h5" stroke-width="4"/>
+<rect x="143" y="47" width="51" height="89" rx="10" fill="#101313" stroke-width="3"/>
+<path d="M156 82V74H164M175 74H182V82M182 94V102H175M164 102H156V94M153 88H185M164 128H174M186 18Q202 6 218 18M192 24Q202 16 212 24M199 30Q202 27 205 30" stroke-width="3"/>
+</svg>
+<small>PRIMEIRO ACESSO</small><h2>Conecte seu PC</h2>
+<p>Use o mesmo Wi-Fi nos dois aparelhos. No painel do Remote no Windows, clique em <b>Parear APK</b>.</p></div>
+<button class="enter" id="scan">Ler QR do PC</button>
+<p id="pairNote">Depois, basta abrir o app. A câmera é usada só para ler o código.</p>
+<details id="manual" hidden><summary>Usar outro endereço IP</summary><label for="ip">IPv4 exibido no painel</label><input id="ip" inputmode="decimal" autocomplete="off"><button id="changeIP">Conectar</button></details>
+</section>
 <nav aria-label="Modo">
 <button id="padTab" aria-pressed="true"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 15h20M12 15v5"/></svg>Touchpad</button>
 <button id="kbTab" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M5 9h.2M9 9h.2M13 9h.2M17 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15h8"/></svg>Teclado</button>
@@ -144,7 +187,7 @@ button:disabled{opacity:.47}
 <div id="pad" aria-label="Área de toque">
 <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
 <div class="hint"><svg viewBox="0 0 54 54"><path d="M20 27V10a4 4 0 0 1 8 0v13-5a4 4 0 0 1 8 0v7-4a4 4 0 0 1 8 0v6-2a4 4 0 0 1 8 0v9c0 8-5 15-10 17H27L10 33c-3-5 1-10 6-7l4 3zM12 5a13 13 0 0 0-1 12M6 2a18 18 0 0 0-2 18"/></svg>
-<b>Deslize para mover</b><span>Toque para clicar</span><span>Use dois dedos para rolar</span></div>
+<b>Deslize para mover</b><span>Toque para clicar</span><span>Use dois dedos para rolar</span><span>Faça uma pinça para ajustar o zoom</span></div>
 <div id="pointer" hidden></div>
 <svg id="mock" hidden viewBox="0 0 24 24"><path d="M4 3l16 12-8 1-4 6z"/></svg>
 <small id="gesture"></small>
@@ -156,9 +199,19 @@ button:disabled{opacity:.47}
 <footer>Segure e deslize para arrastar.</footer>
 </section>
 <section id="kbMode" hidden>
-<div class="switch"><button id="pc" aria-pressed="true">Teclado completo</button><button id="native" aria-pressed="false">Teclado do celular</button></div>
+<div class="switch"><button id="pc" aria-pressed="true">Completo</button><button id="native" aria-pressed="false">Ao vivo</button><button id="review" aria-pressed="false">Revisar</button></div>
+<section id="draftMode" hidden>
+<label for="draft">Rascunho no celular <output id="length">0 / 2048</output></label>
+<textarea id="draft" rows="5" maxlength="2048" placeholder="Toque aqui para escrever ou colar…" autocomplete="off" autocapitalize="off" spellcheck="true" enterkeyhint="enter"></textarea>
+<div class="row" id="editKeys">
+<button id="prior" aria-label="Mover cursor à esquerda">←</button><button id="next" aria-label="Mover cursor à direita">→</button>
+<button id="erase" aria-label="Apagar no rascunho">⌫</button><button id="selectDraft">Tudo</button>
+</div>
+<div class="row" id="draftActions"><button id="clearDraft">Limpar</button><button class="enter" disabled id="sendDraft">Enviar ao PC</button></div>
+<footer id="draftTip" aria-live="polite">Toque entre as letras para corrigir. Só o botão Enviar ao PC envia o texto para a janela ativa.</footer>
+</section>
 <div id="nativeMode" hidden>
-<label for="typing" id="caption">Digitação ao vivo</label>
+<label for="typing" id="caption">Digitação ao vivo · teclado do celular</label>
 <textarea id="typing" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="enter"></textarea>
 <div class="keys">
 <button>Esc</button><button>Tab</button><button>Del</button><button data-k="Backspace" aria-label="Apagar">⌫</button>
@@ -181,12 +234,15 @@ button:disabled{opacity:.47}
 </div>
 </section>
 </main>
-<dialog id="info"><h2 id="title">Sessão local</h2><p id="description"></p><button id="back">Voltar</button><button class="end" id="stop">Pausar controle</button></dialog>
+<dialog id="info"><h2 id="title">Sessão local</h2><p id="description"></p><button id="back">Voltar</button><button id="resume" hidden>Reconectar</button><button class="end" id="stop">Pausar controle</button></dialog>
 <script>'use strict';
 const $ = id => document.getElementById(id);
 const demo = location.protocol === 'file:';
+const app=location.origin==='https://remote.invalid' && !!window.RemoteNative;
 let token = location.hash.slice(1), ws, ready = demo, retry, lastSeen, ended = false;
-if (!demo) history.replaceState(null,'','/');
+let appPaused=false,socketIndex=0;
+if(app)token=RemoteNative.initial();
+if (!demo && !app) history.replaceState(null,'','/');
 const pad = $('pad'), box = $('typing'), statusButton = $('status');
 function state(label, msg='') {
   statusButton.textContent = label;
@@ -194,6 +250,13 @@ function state(label, msg='') {
   $('error').hidden = !msg;
   $('error').textContent = msg;
   box.disabled = !ready;
+  $('sendDraft').disabled=!ready || !$('draft').value;
+  if(app){
+    const known=!!RemoteNative.address();
+    $('pairApp').hidden=ready;
+    $('manual').hidden=!known;
+    $('intro').hidden=known;
+  }
 }
 function fail(msg) {
   ended = true; ready = false; clearTimeout(retry);
@@ -235,13 +298,47 @@ async function prove(nonce){
   const publicKey=await crypto.subtle.exportKey('raw',keys.publicKey);
   const data=new TextEncoder().encode('Remote-v2:'+nonce);
   const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,data);
-  return JSON.stringify({qr:token,public:base64(publicKey),signature:base64(signature)});
+  return JSON.stringify({qr:token,public:base64(publicKey),signature:base64(signature),app});
+}
+class LocalSocket {
+  constructor(){
+    this.id=++socketIndex;this.readyState=0;this.bufferedAmount=0;
+    RemoteNative.start(this.id);
+  }
+  send(message){RemoteNative.write(this.id,message)}
+  close(){
+    if(this.readyState===3)return;
+    this.readyState=3;RemoteNative.close(this.id);
+    queueMicrotask(()=>this.onclose?.({code:1000}));
+  }
+}
+if(app){
+  window.remoteEvent=(id,kind,data,code)=>{
+    if(!ws || ws.id!==id || ws.readyState===3)return;
+    if(kind==='open')ws.readyState=1;
+    if(kind==='message')ws.onmessage({data});
+    if(kind==='close'){ws.readyState=3;ws.onclose({code})}
+  };
+  window.remotePause=()=>{
+    appPaused=true;clearTimeout(retry);clearPad();clearMods();resetText();
+    ready=false;ws?.close();ws=null;
+  };
+  window.remoteResume=()=>{appPaused=false;refresh()};
+  window.remoteRetry=()=>{
+    if(ready)return;
+    ended=false;delay=500;ws?.close();ws=null;connect();
+  };
+  $('scan').onclick=()=>RemoteNative.scanQR();
+  $('manual').ontoggle=()=>{if($('manual').open)$('ip').value=RemoteNative.address()};
+  $('changeIP').onclick=()=>RemoteNative.changeAddress($('ip').value.trim());
+  $('resume').onclick=()=>{$('info').close();window.remoteRetry()};
 }
 function connect() {
-  if (ended || demo || document.hidden || (ws && ws.readyState<2)) return;
+  if (ended || demo || appPaused || document.hidden || (ws && ws.readyState<2)) return;
+  if(app && !RemoteNative.address()){state('Parear');return}
   clearTimeout(retry);
   state('Conectando…');
-  const c=ws=new WebSocket('wss://'+location.host+'/socket');
+  const c=ws=app?new LocalSocket():new WebSocket('wss://'+location.host+'/socket');
   const timeout=setTimeout(()=>c.close(),8500);
   let busy=false;
   c.onmessage=async({data})=>{
@@ -251,10 +348,10 @@ function connect() {
       try{
         const proof=await prove(data.slice(10));
         if(c===ws && c.readyState===1)c.send(proof);
-      }catch{fail('Não foi possível salvar a chave. Use uma aba normal do Chrome, com dados de sites permitidos.')}
+      }catch{fail(app?'Falha ao salvar a chave. Atualize o Android System WebView.':'Não foi possível salvar a chave. Use uma aba normal do Chrome, com dados de sites permitidos.')}
     }else if(data==='ok'){
       clearTimeout(timeout);token='';ready=true;delay=500;state('Conectado');
-    }else if(data==='denied')fail('Este navegador não está pareado. Leia o QR do PC ou use “Esquecer celular” no painel para trocar de navegador.');
+    }else if(data==='denied')fail(app?'No PC, use Parear APK para ler um novo QR. Se necessário, clique em Esquecer APK primeiro.':'Este navegador não está pareado. Leia o QR do PC ou use “Esquecer navegador” no painel para trocar de navegador.');
     else if(data==='storage')fail('O PC não conseguiu salvar o pareamento. Confira a pasta de dados do usuário.');
     else if(data==='busy'){busy=true;delay=2500}
     else if(data==='blocked')state('Conectado','O Windows recusou a entrada. Confira a janela em foco.');
@@ -264,7 +361,7 @@ function connect() {
     if(c!==ws || ended)return;
     ready=false;clearPad();resetText();clearMods();
     if(event.code===4003)return fail('O PC esqueceu este celular. Para parear novamente, leia o novo QR.');
-    state(busy?'Em outra aba':'Reconectando…',busy?'Feche a outra aba do controle para usar esta.':'Aguardando o PC e o Wi-Fi. A conexão volta automaticamente.');
+    state(busy?'Em uso':'Reconectando…',busy?'Feche a outra aba ou o app que está usando o controle.':'Aguardando o PC e o Wi-Fi. A conexão volta automaticamente.');
     clearTimeout(retry);retry=setTimeout(connect,delay);
     delay=Math.min(8000,Math.round(delay*1.6));
   };
@@ -296,19 +393,24 @@ statusButton.onclick = () => {
   $('title').textContent = demo?'Simulação local':'Sessão local';
   $('description').textContent = demo?'O cursor verde e a área de texto simulam o uso. Esta página não controla o PC.':'Salve a página nos favoritos. Para trocar de celular, use “Esquecer celular” no painel do PC.';
   $('stop').hidden = demo || !ready;
+  if(app){
+    $('description').textContent='A conexão volta quando você abre o app na mesma rede. Para revogar o acesso, use Esquecer APK no computador.';
+    $('resume').hidden=ready;
+  }
   $('info').showModal();
 };
 $('back').onclick = ()=>$('info').close();
 $('stop').onclick = () => {
   if(ws?.readyState===1) ws.send('bye');
-  $('info').close(); fail('Controle pausado. Recarregue esta página para reconectar.');
+  $('info').close(); fail(app?'Controle pausado. Toque em Desconectado para retomar.':'Controle pausado. Recarregue esta página para reconectar.');
 };
 function mode(kb) {
   clearPad(); $('padMode').hidden = kb; $('kbMode').hidden = !kb;
   $('kbTab').setAttribute('aria-pressed',kb);
   $('padTab').setAttribute('aria-pressed',!kb);
   clearMods();
-  if(kb && !$('nativeMode').hidden) box.focus(); else {box.blur();resetText()}
+  if(kb && !$('draftMode').hidden)$('draft').focus();
+  else if(kb && !$('nativeMode').hidden) box.focus(); else {box.blur();resetText()}
 }
 $('kbTab').onclick = ()=>mode(true);
 $('padTab').onclick = ()=>mode(false);
@@ -316,8 +418,34 @@ $('speed').oninput = ()=> $('factor').textContent = Number($('speed').value).toF
 
 let tx=0, ty=0, scroll=0, frame=0, holdTimer, drag=false, multi=false, moved=false, started, clickTime;
 const fingers = new Map();
+let pair=null;
+function samplePair() {
+  const [a,b]=fingers.values();
+  return {y:(a.y+b.y)/2,span:Math.hypot(a.x-b.x,a.y-b.y)};
+}
+// Sample both pointers once per frame so the first pointer event of a
+// parallel two-finger swipe doesn't accidentally start a pinch.
+function flushPair(){
+  if(!pair || fingers.size!==2)return;
+  const now=samplePair();
+  const ds=now.span-pair.span,dy=now.y-pair.y;
+  if(!pair.mode){
+    if(Math.abs(ds)>13 && Math.abs(ds)>1.35*Math.abs(dy))pair.mode='zoom';
+    else if(Math.abs(dy)>10 && Math.abs(dy)>0.65*Math.abs(ds))pair.mode='scroll';
+    else return;
+  }
+  moved=true;
+  if(pair.mode==='scroll'){scroll+=dy;pair.y=now.y;return}
+  const step=Math.trunc(ds/24);
+  if(step){
+    const y=Math.min(3,Math.max(-3,step));
+    pair.span+=step*24;
+    if(send({t:'zoom',y}))show(y>0?'Ampliar +':'Reduzir −');
+  }
+}
 function flush() {
   cancelAnimationFrame(frame); frame=0;
+  flushPair();
   const x=Math.trunc(tx), y=Math.trunc(ty);
   tx-=x; ty-=y;
   const limit = n=>Math.min(600,Math.max(-600,n));
@@ -343,6 +471,7 @@ function beginDrag() {
 }
 setInterval(()=>{if(drag)send({t:'hold'})},350);
 function clearPad() {
+  pair=null;
   clearTimeout(holdTimer);cancelAnimationFrame(frame);frame=tx=ty=scroll=0;
   if(drag)send({t:'up'});
   fingers.clear();drag=multi=moved=false;
@@ -364,6 +493,8 @@ pad.onpointerdown=e=>{
     holdTimer=setTimeout(beginDrag,450);
   } else {
     multi=true;clearTimeout(holdTimer);flush();$('pointer').hidden=true;
+    pair=fingers.size===2?samplePair():null;
+    if(fingers.size>2)moved=true;
     if(drag){send({t:'up'});drag=false;$('left').classList.remove('pressed')}
   }
 };
@@ -373,7 +504,7 @@ pad.onpointermove=e=>{
   p.x=e.clientX;p.y=e.clientY;
   if(Math.hypot(p.x-p.x0,p.y-p.y0)>5) {moved=true;clearTimeout(holdTimer)}
   if(multi) {
-    if(fingers.size===2) scroll+=dy/2;
+    if(!pair)return;
   } else {
     point(e);
     if(!moved && !drag)return;
@@ -383,8 +514,9 @@ pad.onpointermove=e=>{
   if(!frame)frame=requestAnimationFrame(flush);
 };
 pad.onpointerup=e=>{
-  if(!fingers.delete(e.pointerId))return;
+  if(!fingers.has(e.pointerId))return;
   flush();
+  fingers.delete(e.pointerId);pair=null;
   if(!fingers.size) {
     if(!drag && !moved && performance.now()-started<420)click(multi?'right':'left');
     clearPad();
@@ -417,7 +549,10 @@ function commit() {
   if(!text(b.slice(i).join('')))return;
   last=v;
   if(v.endsWith('\n') || b.length>100)resetText();
-  else {box.value=prefix+v;box.setSelectionRange(box.value.length,box.value.length)}
+  else if(!box.value.startsWith(prefix)){
+    const a=box.selectionStart,b=box.selectionEnd;
+    box.value=prefix+v;box.setSelectionRange(a+1,b+1);
+  }
 }
 box.addEventListener('compositionstart',()=>{composing=true});
 box.addEventListener('compositionend',()=>{composing=false;queueMicrotask(commit)});
@@ -604,13 +739,64 @@ $('clearMods').onclick=clearMods;
 function pcMode(pc){
  try{localStorage.setItem('keyboard',pc?'pc':'phone')}catch{}
  box.blur();resetText();clearMods();
+  $('draftMode').hidden=true;$('review').setAttribute('aria-pressed',false);
  $('nativeMode').hidden=pc;$('pcMode').hidden=!pc;
  $('native').setAttribute('aria-pressed',!pc);$('pc').setAttribute('aria-pressed',pc);
  if(!pc)box.focus();
 }
 $('pc').onclick=()=>pcMode(true);
 $('native').onclick=()=>pcMode(false);
+const draft=$('draft');
+let cleared='';
+function reviewMode(){
+  box.blur();resetText();clearMods();
+  $('nativeMode').hidden=$('pcMode').hidden=true;
+  $('draftMode').hidden=false;
+  for(const name of ['pc','native','review'])$(name).setAttribute('aria-pressed',name==='review');
+  try{localStorage.setItem('keyboard','review')}catch{}
+  if(!$('kbMode').hidden)draft.focus();
+}
+$('review').onclick=reviewMode;
+function updateDraft(message){
+  $('length').textContent=draft.value.length+' / 2048';
+  $('sendDraft').disabled=!ready || !draft.value;
+  $('clearDraft').textContent=cleared && !draft.value?'Restaurar':'Limpar';
+  $('draftTip').textContent=message||'Toque entre as letras para corrigir. Só o botão Enviar ao PC envia o texto para a janela ativa.';
+}
+draft.oninput=()=>{cleared='';updateDraft()};
+const splitter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('pt-BR',{granularity:'grapheme'}):null;
+function editDraft(key){
+  const value=draft.value,a=draft.selectionStart,b=draft.selectionEnd;
+  const stops=[0];let pos=0;
+  for(const part of (splitter?splitter.segment(value):Array.from(value))){
+    pos+=(part.segment??part).length;stops.push(pos);
+  }
+  const prev=stops.filter(n=>n<a).pop()??0, next=stops.find(n=>n>b)??value.length;
+  draft.focus({preventScroll:true});
+  if(key==='selectDraft')draft.select();
+  else if(key==='erase'){
+    draft.setRangeText('',a===b?prev:a,b,'end');updateDraft();
+  }else{
+    const cursor=key==='prior'?(a===b?prev:a):(a===b?next:b);
+    draft.setSelectionRange(cursor,cursor);
+  }
+}
+for(const key of ['prior','next','erase','selectDraft']){
+  $(key).onmousedown=e=>e.preventDefault();
+  $(key).onclick=()=>editDraft(key);
+}
+$('clearDraft').onclick=()=>{
+  if(draft.value){cleared=draft.value;draft.value=''}
+  else {draft.value=cleared;cleared=''}
+  updateDraft();draft.focus();
+};
+$('sendDraft').onclick=()=>{
+  if(!ready || !draft.value)return;
+  if(!text(draft.value)){updateDraft('Conexão interrompida. Confira o PC antes de reenviar.');return}
+  cleared=draft.value;draft.value='';
+  updateDraft(demo?'Simulação · '+cleared.slice(-54):'Texto enviado. Use Restaurar se quiser editar uma cópia.');
+};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearMods()});
 renderMods();renderBoard();
-try{if(localStorage.getItem('keyboard')==='phone')pcMode(false)}catch{}
+try{const pref=localStorage.getItem('keyboard');if(pref==='phone')pcMode(false);if(pref==='review')reviewMode()}catch{}
 </script></body></html>

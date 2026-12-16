@@ -4,6 +4,11 @@
 *.pem
 *.key
 *.pfx
+*.apk
+*.p12
+*.dpapi
+*.jks
+*.dat
 .env*
 Thumbs.db
 Desktop.ini
