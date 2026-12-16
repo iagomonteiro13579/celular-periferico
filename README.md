@@ -1,6 +1,15 @@
-# Remote Teclado e Mouse
+# Celular Periférico
 
-Controle pessoal para Windows x64 pela rede local. Um programa em Go abre o painel de pareamento no computador e entrega a interface do celular pelo próprio Wi-Fi. Não há serviço externo para operar o PC.
+Use seu celular como teclado e touchpad do Windows x64 na mesma rede Wi-Fi. O controle funciona pelo aplicativo Android ou pelo navegador. O aplicativo e o atalho já instalados continuam com o nome **Remote Teclado e Mouse**.
+
+## Downloads
+
+| Dispositivo | Arquivo |
+| --- | --- |
+| Android 9 ou superior | [Aplicativo 2.1.1 (APK)](https://github.com/iagomonteiro13579/celular-periferico/releases/download/v2.1.1/Remote-Teclado-e-Mouse-2.1.1.apk) |
+| Windows x64 | [Receptor 2.1 (ZIP)](https://github.com/iagomonteiro13579/celular-periferico/releases/download/v2.1.0/Remote-Teclado-e-Mouse-Windows-x64.zip) |
+
+Se o celular já está pareado, abra **Remote Teclado e Mouse** no PC e depois no celular. O aplicativo se reconecta automaticamente. Para a primeira conexão, siga os passos abaixo.
 
 ## Android • versão 2.1.1
 
