@@ -44,6 +44,9 @@ func TestInput(t *testing.T) {
 	}
 }
 func isolated(t *testing.T) (*hub, *tls.Config, chan winInput) {
+	return isolatedMode(t, false)
+}
+func isolatedMode(t *testing.T, elevated bool) (*hub, *tls.Config, chan winInput) {
 	t.Helper()
 	ip := net.IPv4(127, 0, 0, 1)
 	device, cert, hash, err := loadDevice(filepath.Join(t.TempDir(), "state"), ip)
@@ -63,6 +66,8 @@ func isolated(t *testing.T) (*hub, *tls.Config, chan winInput) {
 		}
 		return nil
 	}}
+	h.elevated = elevated
+	h.lastInput = time.Now()
 	s := httptest.NewUnstartedServer(http.HandlerFunc(h.mobile))
 	s.TLS = &tls.Config{Certificates: []tls.Certificate{cert}}
 	h.addr = s.Listener.Addr().String()
@@ -75,7 +80,13 @@ func isolated(t *testing.T) (*hub, *tls.Config, chan winInput) {
 	return h, &tls.Config{RootCAs: roots}, out
 }
 func TestSession(t *testing.T) {
-	h, conf, out := isolated(t)
+	testSession(t, false)
+}
+func TestAdministratorSession(t *testing.T) {
+	testSession(t, true)
+}
+func testSession(t *testing.T, elevated bool) {
+	h, conf, out := isolatedMode(t, elevated)
 	d := websocket.Dialer{TLSClientConfig: conf}
 	url := "wss://" + h.addr + "/socket"
 	if c, _, err := d.Dial(url, http.Header{"Origin": {"https://example.org"}}); err == nil {
@@ -117,6 +128,57 @@ func TestSession(t *testing.T) {
 		return c, string(data)
 	}
 	token := h.token
+	if elevated {
+		asApp = true
+		h.Lock()
+		h.appToken = token
+		h.appUntil = time.Now().Add(time.Minute)
+		h.Unlock()
+		if _, v := dial(phone, token, false); v != "denied" {
+			t.Fatal("admin allowed QR enrollment")
+		}
+		appKey, _ := phone.PublicKey.Bytes()
+		browserKey, _ := other.PublicKey.Bytes()
+		h.Lock()
+		h.device.App = base64.StdEncoding.EncodeToString(appKey)
+		h.device.Phone = base64.StdEncoding.EncodeToString(browserKey)
+		h.Unlock()
+		if _, v := dial(other, token, false); v != "denied" {
+			t.Fatal("unknown APK")
+		}
+		asApp = false
+		if _, v := dial(other, "", false); v != "denied" {
+			t.Fatal("saved browser")
+		}
+		asApp = true
+		c, v := dial(phone, "", false)
+		if v != "ok" {
+			t.Fatal("saved APK", v)
+		}
+		if _, v := dial(phone, "", true); v != "denied" {
+			t.Fatal("replay")
+		}
+		c.WriteJSON(event{T: "move", X: 7, Y: 3})
+		c.WriteJSON(event{T: "click", V: "left"})
+		c.WriteJSON(event{T: "key", V: "Enter"})
+		for _, want := range []winInput{mouse(1, 7, 3, 0), mouse(2, 0, 0, 0), mouse(4, 0, 0, 0), key(13, 0, 0), key(13, 0, 2)} {
+			select {
+			case got := <-out:
+				if got != want {
+					t.Fatal(got, want)
+				}
+			case <-time.After(3 * time.Second):
+				t.Fatal("missing input")
+			}
+		}
+		if active, expired := h.adminStatus(time.Now()); !active || expired {
+			t.Fatal("active")
+		}
+		if _, expired := h.adminStatus(time.Now().Add(idleLimit)); !expired {
+			t.Fatal("idle")
+		}
+		return
+	}
 	if _, v := dial(phone, secret(), false); v != "denied" {
 		t.Fatal("bad QR")
 	}

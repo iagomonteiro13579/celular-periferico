@@ -91,6 +91,10 @@ func (d *deviceState) save(phone string) error {
 	return nil
 }
 func loadDevice(path string, ip net.IP) (*deviceState, tls.Certificate, string, error) {
+	return readDevice(path, ip, false)
+}
+
+func readDevice(path string, ip net.IP, readOnly bool) (*deviceState, tls.Certificate, string, error) {
 	d := &deviceState{path: path}
 	data, err := os.ReadFile(path)
 	if err == nil {
@@ -103,6 +107,9 @@ func loadDevice(path string, ip net.IP) (*deviceState, tls.Certificate, string, 
 		if e == nil && k == nil && root.VerifyHostname(ip.String()) == nil && time.Until(root.NotAfter) > 24*time.Hour && key.PublicKey.Equal(root.PublicKey) {
 			return d, tls.Certificate{Certificate: [][]byte{d.Cert}, PrivateKey: key}, fmt.Sprintf("%X", sha256.Sum256(d.Cert)), nil
 		}
+		if readOnly {
+			return nil, tls.Certificate{}, "", errors.New("abra o receptor comum para atualizar o certificado deste Wi-Fi")
+		}
 		if k == nil {
 			cert, hash, err := issue(ip, key)
 			if err != nil {
@@ -113,6 +120,9 @@ func loadDevice(path string, ip net.IP) (*deviceState, tls.Certificate, string, 
 		}
 	} else if !os.IsNotExist(err) {
 		return nil, tls.Certificate{}, "", err
+	}
+	if readOnly {
+		return nil, tls.Certificate{}, "", errors.New("pareie o APK no modo comum com a mesma conta do Windows")
 	}
 	cert, hash, err := certificate(ip)
 	if err != nil {
@@ -167,7 +177,14 @@ func (h *hub) authorize(c *websocket.Conn, ip string) bool {
 	if h.closed {
 		return false
 	}
-	if p.App {
+	// An elevated session has exactly one pre-enrolled Android identity.
+	// Never accept a pairing token, a browser key or a new device here.
+	if h.elevated {
+		if !p.App || !match(h.device.App, p.Public) {
+			write(c, "denied")
+			return false
+		}
+	} else if p.App {
 		if h.device.App == "" {
 			if time.Now().After(h.appUntil) || !match(h.appToken, p.QR) {
 				write(c, "denied")

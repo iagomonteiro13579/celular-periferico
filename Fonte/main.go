@@ -99,11 +99,13 @@ func issue(ip net.IP, k *ecdsa.PrivateKey) (tls.Certificate, string, error) {
 }
 
 type hub struct {
-	appToken string
-	appUntil time.Time
-	webUntil time.Time
-	android  bool
-	device   *deviceState
+	elevated  bool
+	lastInput time.Time
+	appToken  string
+	appUntil  time.Time
+	webUntil  time.Time
+	android   bool
+	device    *deviceState
 	sync.Mutex
 	addr, local, admin, token, fingerprint, peer string
 	lan                                          *net.IPNet
@@ -147,7 +149,7 @@ func (h *hub) watch() {
 			if now.After(h.heldUntil) {
 				h.release()
 			}
-			if h.device.Phone == "" && now.After(h.until) {
+			if !h.elevated && h.device.Phone == "" && now.After(h.until) {
 				h.renew()
 			}
 			h.Unlock()
@@ -174,6 +176,9 @@ func (h *hub) apply(e event) error {
 	}
 	if err = h.deliver(batch); err != nil {
 		return err
+	}
+	if h.elevated {
+		h.lastInput = time.Now()
 	}
 	if e.T == "down" {
 		h.heldUntil = time.Now().Add(1500 * time.Millisecond)
@@ -302,10 +307,14 @@ func (h *hub) mobile(w http.ResponseWriter, r *http.Request) {
 		h.socket(w, r, ip)
 		return
 	}
+	if h.elevated {
+		http.NotFound(w, r)
+		return
+	}
 	asset(w, r, "phone")
 }
 func (h *hub) panel(w http.ResponseWriter, r *http.Request) {
-	if r.Host != h.local {
+	if h.elevated || r.Host != h.local {
 		http.Error(w, "Proibido", 403)
 		return
 	}
@@ -405,7 +414,15 @@ func run() error {
 	if dir == "" {
 		return errors.New("perfil local indisponível")
 	}
-	device, cert, hash, err := loadDevice(filepath.Join(dir, "RemoteTecladoMouse", "pairing.dat"), lan.IP)
+	path := filepath.Join(dir, "RemoteTecladoMouse", "pairing.dat")
+	elevated, err := receiverMode(os.Args[1:])
+	if err != nil {
+		return err
+	}
+	if elevated {
+		return runElevated(lan, path)
+	}
+	device, cert, hash, err := loadDevice(path, lan.IP)
 	if err != nil {
 		return err
 	}

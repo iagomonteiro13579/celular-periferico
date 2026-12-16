@@ -7,9 +7,22 @@ Use seu celular como teclado e touchpad do Windows x64 na mesma rede Wi-Fi. O co
 | Dispositivo | Arquivo |
 | --- | --- |
 | Android 9 ou superior | [Aplicativo 2.1.1 (APK)](https://github.com/iagomonteiro13579/celular-periferico/releases/download/v2.1.1/Remote-Teclado-e-Mouse-2.1.1.apk) |
-| Windows x64 | [Receptor 2.1 (ZIP)](https://github.com/iagomonteiro13579/celular-periferico/releases/download/v2.1.0/Remote-Teclado-e-Mouse-Windows-x64.zip) |
+| Windows x64 | [Receptor 2.1.2 com modo administrador (ZIP)](https://github.com/iagomonteiro13579/celular-periferico/releases/download/v2.1.2/Celular-Periferico-Windows-x64.zip) |
 
 Se o celular já está pareado, abra **Remote Teclado e Mouse** no PC e depois no celular. O aplicativo se reconecta automaticamente. Para a primeira conexão, siga os passos abaixo.
+
+## Janelas executadas como administrador
+
+Para uso diário, execute `CelularPeriferico.exe` normalmente. O atalho anterior **Remote Teclado e Mouse** também funciona no modo comum. O mesmo APK 2.1.1 atende aos dois modos.
+
+1. Pareie o APK uma vez no modo comum. Mantenha o painel aberto se precisar do celular para operar o PC.
+2. No PC, use o atalho **Celular Periférico - Administrador** ou clique com o botão direito em `CelularPeriferico.exe` e escolha **Executar como administrador**. Confirme a solicitação do Windows no próprio computador, com a mesma conta do pareamento.
+3. Se o receptor comum já estiver em uso, clique em **Encerrar sessão** no painel dele em até dois minutos. A janela do modo administrador aguarda a liberação da porta. Mantenha o APK aberto para reconectar.
+4. Quando terminar, feche a janela do modo administrador. Para voltar ao modo comum, abra o atalho normal.
+
+Nesse modo, o celular pode enviar cliques e teclas a programas com privilégios de administrador. Use apenas na sua rede de confiança. Só o APK já cadastrado pode se conectar. O receptor não abre o painel nem aceita novos pareamentos e encerra após 15 minutos sem comandos. Se o IP tiver mudado, abra primeiro o modo comum para renovar o certificado.
+
+O Windows limita o [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput) ao nível de permissão do receptor ou abaixo dele. A [confirmação do UAC](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/how-it-works) na área de trabalho segura exige interação local. O controle também não atua na tela de bloqueio.
 
 ## Android • versão 2.1.1
 
@@ -37,7 +50,7 @@ No PowerShell 7 do Windows, execute o script [Android/build.ps1](Android/build.p
 
 ## Uso pelo navegador
 
-1. Em uma rede privada de confiança, abra `RemoteTecladoMouse.exe` como usuário comum e mantenha a janela aberta.
+1. Em uma rede privada de confiança, abra `CelularPeriferico.exe` como usuário comum e mantenha a janela aberta.
 2. Leia o QR do painel em uma aba normal do Chrome. Salve a página nos favoritos após conectar. O código vale por cinco minutos e dá controle ao primeiro aparelho que o usar. Mantenha-o privado. Confira o endereço e a impressão digital SHA-256 do certificado local. Se não conseguir verificar, não prossiga.
 3. Use **Touchpad** para escolher a janela. Um toque clica, dois dedos rolam, segurar e mover arrasta.
 4. Em **Teclado**, escolha o teclado do celular ou **Completo**. Para Ctrl+Shift+P, toque em Ctrl, Shift e P, nessa ordem. As teclas são liberadas ao fim da combinação.
@@ -70,7 +83,7 @@ go mod download
 go mod verify
 go test ./...
 go vet ./...
-go build -trimpath -ldflags="-s -w" -o ..\RemoteTecladoMouse.exe .
+go build -trimpath -ldflags="-s -w" -o ..\CelularPeriferico.exe .
 ```
 
 O painel do computador usa uma porta local dinâmica. O controle do celular se conecta por HTTPS e WSS ao IPv4 privado do PC na porta TCP 47831. Os códigos de pareamento são temporários. O certificado e a chave TLS ficam protegidos no perfil do Windows.
